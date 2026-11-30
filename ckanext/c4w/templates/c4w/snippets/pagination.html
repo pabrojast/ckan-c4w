@@ -8,19 +8,25 @@
   helper keeps only the FIRST value of a repeated key, so a visitor who had
   selected two topics found page 2 filtered by one of them -- a different
   result set, silently.
+
+  With a search, an ordering or any filter, the other pages are more URLs of
+  the same combination, so crawlers are asked not to follow them. The
+  unfiltered listing keeps plain prev/next links: that is how every item is
+  discovered.
 #}
 {% import 'c4w/macros/ui.html' as ui with context %}
 {% if pages > 1 %}
+  {% set nofollow = ' nofollow' if request.args.keys() | reject('equalto', 'page') | list else '' %}
   <nav class="c4w-pagination" aria-label="{{ label or _('Pagination') }}">
     <ul>
       {% if page > 1 %}
-        <li><a href="{{ h.c4w_page_url(page - 1) }}" rel="prev">{{ ui.icon('arrow-left', 'c4w-icon--sm') }} {{ _('Previous') }}</a></li>
+        <li><a href="{{ h.c4w_page_url(page - 1) }}" rel="prev{{ nofollow }}">{{ ui.icon('arrow-left', 'c4w-icon--sm') }} {{ _('Previous') }}</a></li>
       {% endif %}
       <li class="c4w-pagination__status">
         {{ _('Page {current} of {total}').format(current=page, total=pages) }}
       </li>
       {% if page < pages %}
-        <li><a href="{{ h.c4w_page_url(page + 1) }}" rel="next">{{ _('Next') }} {{ ui.icon('arrow-right', 'c4w-icon--sm') }}</a></li>
+        <li><a href="{{ h.c4w_page_url(page + 1) }}" rel="next{{ nofollow }}">{{ _('Next') }} {{ ui.icon('arrow-right', 'c4w-icon--sm') }}</a></li>
       {% endif %}
     </ul>
   </nav>

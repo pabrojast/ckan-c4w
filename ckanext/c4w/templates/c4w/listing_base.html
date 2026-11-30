@@ -90,8 +90,11 @@
     <div class="c4w-listing__results">
       {% set active_filters = h.c4w_active_filters(params) %}
       {% if active_filters %}<nav class="c4w-active-filters" aria-label="{{ _('Active filters') }}">
-        {% for filter in active_filters %}<a class="c4w-chip" href="{{ filter.url }}" aria-label="{{ _('Remove filter') }}: {{ filter.label }}">{{ filter.label }} <span aria-hidden="true">×</span></a>{% endfor %}
-        <a href="{{ h.c4w_clear_filters_url() }}">{{ _('Clear all filters') }}</a>
+        {# Each chip links to the same listing with one filter fewer: another
+           filter combination. Like the facet links, crawlers are asked not
+           to follow them. #}
+        {% for filter in active_filters %}<a class="c4w-chip" href="{{ filter.url }}" rel="nofollow" aria-label="{{ _('Remove filter') }}: {{ filter.label }}">{{ filter.label }} <span aria-hidden="true">×</span></a>{% endfor %}
+        <a href="{{ h.c4w_clear_filters_url() }}" rel="nofollow">{{ _('Clear all filters') }}</a>
       </nav>{% endif %}
       {% if listing.results %}
         {% block listing_cards %}{% endblock %}
@@ -100,7 +103,7 @@
       {% else %}
         <p class="c4w-empty">
           {{ _('Nothing matches these filters.') }}
-          <a href="{{ h.c4w_url(endpoint) }}">{{ _('Clear all filters') }}</a>
+          <a href="{{ h.c4w_url(endpoint) }}" rel="nofollow">{{ _('Clear all filters') }}</a>
         </p>
       {% endif %}
     </div>
