@@ -100,9 +100,10 @@ def deliver_event(event_key):
         db.Session.commit()
         return True
     deliveries = db.load_extras(event.deliveries)
-    if not deliveries:
-        deliveries = {email: 'pending' for email in recipients}
-        event.deliveries = db.dump_extras(deliveries)
+    for email in recipients:
+        if deliveries.get(email) in (None, 'removed'):
+            deliveries[email] = 'pending'
+    event.deliveries = db.dump_extras(deliveries)
     db.Session.commit()
     for email in deliveries:
         event = locked()
@@ -119,7 +120,7 @@ def deliver_event(event_key):
         db.Session.commit()
     event = locked()
     states = db.load_extras(event.deliveries).values()
-    event.complete = bool(states) and all(state in ('sent', 'removed') for state in states)
+    event.complete = 'sent' in states and all(state in ('sent', 'removed') for state in states)
     complete = event.complete
     if complete:
         parts = event_key.split(':')

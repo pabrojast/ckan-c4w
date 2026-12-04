@@ -200,3 +200,23 @@ def test_legacy_visible_text_and_public_score(env):
     assert sum(project_score.criteria(profile).values()) == 1
     profile.update(aim='Map the tributaries', data_license_source='https://example.org/licence', terms={'country': ['cl']})
     assert sum(project_score.criteria(profile).values()) == 4
+
+
+def test_unsent_notice_reaches_replacement_reviewer(env, monkeypatch):
+    recipients = [('Original', 'old@example.org')]
+    monkeypatch.setattr(mail, 'claim_reviewers', lambda: recipients)
+    delivered = []
+    def send(name, address, subject, body):
+        if name == 'Original':
+            return False
+        delivered.append(address)
+        return True
+    monkeypatch.setattr(mail, '_send', send)
+    db.Session.add(db.C4wReviewMail(event_key='claim:replacement', subject='Request', body='Review'))
+    db.Session.commit()
+    assert not mail.deliver_event('claim:replacement')
+    recipients.clear()
+    assert not mail.deliver_event('claim:replacement')
+    recipients.append(('Current', 'new@example.org'))
+    assert mail.deliver_event('claim:replacement')
+    assert delivered == ['new@example.org']
