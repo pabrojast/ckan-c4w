@@ -699,6 +699,7 @@ def c4w_dataset_submit(context, data_dict):
     from ckanext.c4w.logic import mail
 
     row = _require_editable(context, data_dict.get('id'))
+    row = Session.query(db.C4wDataset).filter_by(id=row.id).populate_existing().with_for_update().one()
     errors = _complete_errors(row, context)
     if errors:
         raise tk.ValidationError(errors)
@@ -708,15 +709,17 @@ def c4w_dataset_submit(context, data_dict):
     if rev is None:
         rev = db.C4wContentRevision(entity_type='dataset', entity_id=row.id, created_by=_user_id(context), version=0)
         Session.add(rev)
-    rev.payload = db.dump_extras(editorial.snapshot('dataset', row))
-    rev.version += 1
-    rev.status = 'pending'
-    rev.submitted_by = rev.modified_by = _user_id(context)
-    rev.submitted_at = rev.modified = db._utcnow()
-    row.submitted_at = db._utcnow()
-    row.wizard_step = 6
-    _touch(row)
-    Session.add(row)
+    payload = editorial.snapshot('dataset', row)
+    if notify or payload != db.load_extras(rev.payload):
+        rev.payload = db.dump_extras(payload)
+        rev.version += 1
+        rev.status = 'pending'
+        rev.submitted_by = rev.modified_by = _user_id(context)
+        rev.submitted_at = rev.modified = db._utcnow()
+        row.submitted_at = rev.submitted_at
+        row.wizard_step = 6
+        _touch(row)
+        Session.add(row)
     if notify:
         try:
             from ckanext.c4w.logic import helpers

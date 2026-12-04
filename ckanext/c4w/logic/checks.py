@@ -172,7 +172,10 @@ def check_date(value):
 
 
 def check_end_after(start, end):
-    if start and end and end < start:
+    # NAVL may call the cross-field validator before converting the start date.
+    start_date = check_date(start) if start else None
+    end_date = check_date(end) if end else None
+    if start_date and end_date and end_date < start_date:
         raise ValueError(u'End date is before the start date')
     return end
 

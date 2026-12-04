@@ -77,4 +77,6 @@ def draft(claim_id):
                 return redirect(c4w_helpers.c4w_url('submit_project_step', project_id=state['project_id'], step=6))
             tk.h.flash_success(tk._('Your private draft was saved.'))
             return redirect(c4w_helpers.c4w_url('claim_draft', claim_id=claim_id))
+    from ckanext.c4w.logic.views_submit_project import _display
+    state['data'] = _display(state['data'])
     return tk.render('c4w/claim_draft.html', extra_vars=dict(state=state, fields=FIELDS, errors=errors))

@@ -81,6 +81,7 @@ def test_dates_and_ordering():
         datetime.date(2024, 3, 5)
     with pytest.raises(ValueError):
         checks.check_date(u'05/03/2024')
+    assert checks.check_end_after('2024-01-01', datetime.date(2024, 1, 2)) == datetime.date(2024, 1, 2)
     with pytest.raises(ValueError):
         checks.check_end_after(datetime.date(2024, 1, 2),
                                datetime.date(2024, 1, 1))

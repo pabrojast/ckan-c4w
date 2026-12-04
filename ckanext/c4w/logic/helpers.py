@@ -556,6 +556,7 @@ _ENTITY_ICONS = {
     'dataset': 'database', 'datasets': 'database',
     'resource': 'book', 'resources': 'book',
     'training_resource': 'school', 'training_resources': 'school',
+    'represented_countries': 'globe',
     'organisation': 'building', 'organisations': 'building',
     'platform': 'layers', 'platforms': 'layers',
     'event': 'calendar', 'events': 'calendar',
