@@ -11,7 +11,7 @@
     <a class="c4w-btn" href="{{ h.c4w_url('submit_project_step', project_id=state.project_id, step=6) }}">{{ _('Continue project revision') }}</a>
   {% else %}
     <h2>{{ _('Prepare your project updates') }}</h2>
-    <p>{{ _('Save changes here while the team reviews your request. Once approved, you can review and submit them for publication.') }}</p>
+    <p>{{ _('Your request is saved. You can prepare updates now or return to this draft from My submissions. After approval, you can send your updates for publication.') }}</p>
     {% snippet 'c4w/snippets/form_errors.html', errors=errors %}
     <form class="c4w-form" method="post" novalidate>{{ h.csrf_input() }}
       <input type="hidden" name="version" value="{{ state.version }}"><input type="hidden" name="token" value="{{ state.token }}">

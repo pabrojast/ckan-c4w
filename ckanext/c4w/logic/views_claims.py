@@ -72,6 +72,7 @@ def draft(claim_id):
             errors = forms.errors_for_template(exc.error_dict)
             state['data'].update({f['name']: data[f['name']] for f in FIELDS if f['name'] in data})
             state['version'] = data.get('version')
+            state['conflicts'].update({k: v for k, v in state['updated_public'].items() if k in errors})
         else:
             if state['transferred']:
                 return redirect(c4w_helpers.c4w_url('submit_project_step', project_id=state['project_id'], step=6))

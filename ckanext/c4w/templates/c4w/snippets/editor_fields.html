@@ -1,5 +1,11 @@
 {% import 'c4w/macros/form.html' as form with context %}
+          {% set field_names = fields|map(attribute='name')|list %}
+          {% set licence_group = 'project_license' in field_names and 'data_license_checked' in field_names %}
           {% for f in fields %}
+            {% if licence_group and f.name == 'project_license' %}
+              <details class="c4w-form__section" {% if errors %}open{% endif %}>
+                <summary>{{ _('Licences for project materials and data (optional)') }}</summary>
+            {% endif %}
             {% set value = data.get(f.name) %}
             {% set required = f.required and (not partial or (f.name == 'name') or value) %}
             <div {% if f.when %}data-conditional="{{ f.when }}"{% endif %}>
@@ -62,4 +68,5 @@
               {{ form.input(f.name, _(f.label), value, errors, type=(f.kind if f.kind in ['url', 'email', 'date', 'time', 'number'] else 'text'), required=required) }}
             {% endif %}
             </div>
+          {% if licence_group and f.name == 'data_license_checked' %}</details>{% endif %}
           {% endfor %}

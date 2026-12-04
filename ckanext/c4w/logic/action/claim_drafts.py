@@ -48,12 +48,13 @@ def _load(context, data, lock=False):
 
 def _describe(claim, project, copy):
     current = public_values(project)
-    conflicts = {k: current[k] for k, v in copy['changes'].items()
-                 if not legacy.same(current[k], copy['baseline'].get(k)) and not legacy.same(v, current[k])}
+    updated = {k: v for k, v in current.items() if not legacy.same(v, copy['baseline'].get(k))}
+    conflicts = {k: updated[k] for k, v in copy['changes'].items()
+                 if k in updated and not legacy.same(v, updated[k])}
     token = hashlib.sha256(json.dumps(current, sort_keys=True).encode()).hexdigest()
     return dict(id=claim.id, project_id=project.id, slug=project.slug, name=project.name,
                 status=claim.status, reason=claim.rejection_reason, version=claim.draft_version or 0,
-                data=dict(copy['baseline'], **copy['changes']), conflicts=conflicts, token=token,
+                data=dict(copy['baseline'], **copy['changes']), conflicts=conflicts, updated_public=updated, token=token,
                 transferred=bool(copy.get('transferred')))
 
 
@@ -86,7 +87,7 @@ def c4w_claim_draft_update(context, data_dict):
         for key in view['conflicts']:
             choice = data_dict.get('resolve_' + key)
             if data_dict.get('token') != view['token'] or choice not in ('published', 'mine'):
-                raise tk.ValidationError({'message': [tk._('Review each conflicting field before continuing.')]})
+                raise tk.ValidationError({k: [tk._('Choose the published value or your change.')] for k in view['conflicts']})
             if choice == 'published':
                 copy['changes'].pop(key, None)
         rev = project_write._revision(project, lock=True)
