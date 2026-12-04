@@ -22,7 +22,11 @@
         <dl>{% for name, label in [('start_date','Starts'),('end_date','Ends'),('hour','Time'),('place','Place'),('country','Country'),('timezone','Time zone'),('language','Language'),('event_type','Event type')] %}{% if data.get(name) %}<dt>{{ _(label) }}</dt><dd>{{ data.get(name) }}</dd>{% endif %}{% endfor %}</dl>
         {{ data.description | safe }}
         {% if data.url %}<p><a href="{{ data.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ _('Go to event page') }}</a></p>{% endif %}
-        {% for field, kind, label in [('project_id','project','Project'),('main_organisation_id','organisation','Organiser')] %}{% if data.get(field) %}<p><strong>{{ _(label) }}:</strong> {% for item in h.c4w_lookup_options(kind, data.get(field)) %}{{ item.title }}{% endfor %}</p>{% endif %}{% endfor %}
+        {% for field, kind, label in [('project_id', 'project', 'Project'), ('main_organisation_id', 'organisation', 'Organiser')] %}
+          {% if data.get(field) %}
+            <p><strong>{{ _(label) }}:</strong> {{ h.c4w_lookup_title(kind, data[field]) or _('Unavailable') }}</p>
+          {% endif %}
+        {% endfor %}
       {% endif %}
     </article>
     {% if draft.published %}{% snippet 'c4w/snippets/revision_changes.html', changes=draft.changes %}{% endif %}

@@ -33,8 +33,9 @@ def c4w_lookup(context, data_dict):
     kind = data_dict.get('kind')
     if kind == 'ckan_organisation':
         import ckan.model as model
-        rows = Session.query(model.Group.id, model.Group.title, model.Group.name).filter(
-            model.Group.type == 'organization', model.Group.state == 'active').all()
+        cls = model.Group
+        query = Session.query(cls.id, cls.title, cls.name).filter(
+            cls.type == 'organization', cls.state == 'active')
     elif kind in ('organisation', 'project'):
         cls = db.C4wOrganisation if kind == 'organisation' else db.C4wProject
         query = Session.query(cls.id, cls.name, cls.slug)
@@ -50,15 +51,13 @@ def c4w_lookup(context, data_dict):
                 query = query.filter(public)
         else:
             query = query.filter(public)
-        rows = query.all()
     else:
         raise tk.ObjectNotFound(tk._('Unknown lookup.'))
-    ids = set(str(data_dict.get('ids') or '').split(','))
+    if data_dict.get('ids'):
+        query = query.filter(cls.id.in_(str(data_dict['ids']).split(',')))
     q = str(data_dict.get('q') or '')[:200]
     results = []
-    for id_, title, slug in rows:
-        if data_dict.get('ids') and id_ not in ids:
-            continue
+    for id_, title, slug in query:
         score = rank(q, title, slug)
         if score is not None:
             results.append((score, dict(id=id_, title=title or slug, name=slug)))

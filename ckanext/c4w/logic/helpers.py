@@ -592,6 +592,14 @@ def c4w_month_name(month):
         return u'%s' % month
 
 
+def c4w_lookup_title(kind, entity_id):
+    """Resolve one saved reference using the same visibility rules as the picker."""
+    if not entity_id:
+        return None
+    rows = tk.get_action('c4w_lookup')({}, {'kind': kind, 'ids': entity_id})['results']
+    return next((row['title'] for row in rows if row['id'] == entity_id), None)
+
+
 def c4w_lookup_options(kind, values=None):
     from ckanext.c4w.logic.checks import as_list
     ids = as_list(values)
@@ -687,6 +695,7 @@ def get_helpers():
         'c4w_is_public': c4w_is_public,
         'c4w_admin_section': c4w_admin_section,
         'c4w_lookup_options': c4w_lookup_options,
+        'c4w_lookup_title': c4w_lookup_title,
         'c4w_project_language_options': c4w_project_language_options,
         'c4w_project_field_value': c4w_project_field_value,
         'c4w_entity_icon': c4w_entity_icon,

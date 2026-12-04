@@ -269,3 +269,15 @@ def test_geometry_checks(geometry):
     else:
         with pytest.raises(ValueError):
             project_fields.geometry(geometry)
+
+
+@pytest.mark.parametrize('kind,cls', [('project', db.C4wProject), ('organisation', db.C4wOrganisation)])
+def test_preview_resolves_only_the_saved_reference(env, monkeypatch, kind, cls):
+    env.session.add_all([cls(id=str(i), name='Candidate %02d' % i, slug='candidate-%d' % i,
+                             approved=True, hidden=(i == 22)) for i in range(23)])
+    env.session.commit()
+    monkeypatch.setattr(tk, 'get_action', lambda name: lookup.c4w_lookup)
+    assert helpers.c4w_lookup_title(kind, '21') == 'Candidate 21'
+    assert helpers.c4w_lookup_title(kind, '22') is None
+    assert helpers.c4w_lookup_title(kind, 'missing') is None
+    assert helpers.c4w_lookup_title(kind, '') is None
