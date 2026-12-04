@@ -14,13 +14,15 @@
 
 {% set is_manager = kind == 'manager' %}
 
-{% block subtitle %}{{ _('Register as a project manager') if is_manager else _('Register as a citizen scientist') }}{% endblock %}
+{% block subtitle %}{{ _('Create your account') }}{% endblock %}
 
 {% block c4w_content %}
   <div class="c4w-page c4w-auth c4w-auth--wide" id="c4w-main">
     <img class="c4w-auth__logo" src="{{ h.url_for_static('/c4w/img/Citizens4Water_Vertical.svg') }}" alt="" width="96" height="127">
     {% if pending_verification %}
       <h1>{{ _('Check your inbox') }}</h1>
+      <p>{{ _('Step 3 of 3 · Confirm your email') }}</p>
+      <ol><li>{{ _('Confirm your email and sign in.') }}</li><li>{{ _('Request access to your selected project.') if came_from.endswith('/claim') else _('Continue your contribution.') }}</li><li>{{ _('Track the review in My submissions.') }}</li></ol>
       <p class="c4w-auth__lede">
         {% if mail_sent %}
           {{ _('We sent a confirmation link to') }} <strong>{{ data.email }}</strong>.
@@ -38,51 +40,39 @@
       </p>
     {% else %}
       <h1>{{ self.subtitle() }}</h1>
-      <p class="c4w-auth__lede">
-        {% if is_manager %}
-          {% trans %}For people who represent an organisation. Confirm your email to propose projects, share data, news and events. Organisation permissions are reviewed separately.{% endtrans %}
-        {% else %}
-          {% trans %}Create your IHP-WINS account to propose projects, share water data, news and events. Confirm your email to get started.{% endtrans %}
-        {% endif %}
-        <a href="{{ h.c4w_url('register_choose', came_from=came_from) }}">{{ _('Not you? Choose the other profile.') }}</a>
-      </p>
-
+      <p>{{ _('Step 2 of 3 · Your details') }}</p>
       {% if errors.get('message') %}
         <div class="c4w-form-errors" role="alert"><p>{{ errors.get('message') | join(' ') }}</p></div>
       {% else %}
         {% snippet 'c4w/snippets/form_errors.html', errors=errors %}
       {% endif %}
 
-      <form class="c4w-form" method="post" novalidate id="c4w-register-form"
+      <form class="c4w-form" method="post" novalidate enctype="multipart/form-data" id="c4w-register-form"
             action="{{ h.c4w_url('register_manager' if is_manager else 'register_citizen') }}">
         {{ h.csrf_input() }}
         <input type="hidden" name="came_from" value="{{ came_from }}">
 
         <div class="c4w-form__section">
-          <h2>{{ _('About you') }}</h2>
-          {% call form.row() %}
-            {{ form.input('given_name', _('First name'), data.given_name, errors, required=true, autocomplete='given-name', maxlength=100) }}
-            {{ form.input('surname', _('Last name'), data.surname, errors, required=true, autocomplete='family-name', maxlength=100) }}
-          {% endcall %}
+          <h2>{{ _('Account') }}</h2>
+          {{ form.input('fullname', _('Full name'), data.fullname, errors, required=true, autocomplete='name', maxlength=200) }}
           {{ form.input('email', _('E-mail'), data.email, errors, required=true, type='email', autocomplete='email',
                hint=_('We send the confirmation link here. Never shown publicly.')) }}
-          {{ form.input('username', _('Username'), data.username, errors, autocomplete='username',
-               hint=_('Optional. Letters, numbers and dashes. We suggest one from your name if you leave it empty.')) }}
+          {{ form.input('username', _('Username'), data.username, errors, required=true, autocomplete='username') }}
           <div class="c4w-form__row c4w-form__row--passwords">
             {{ form.input('password', _('Password'), '', errors, required=true, type='password', autocomplete='new-password', hint=_('At least 8 characters.')) }}
             {{ form.input('password_confirm', _('Repeat the password'), '', errors, required=true, type='password', autocomplete='new-password') }}
           </div>
-          {{ form.select('country', _('Country'), country_options, data.country or '', errors, empty_label=_('Choose…'),
-               hint=_('Where you mostly take part. Used for the portal\'s statistics only.')) }}
-          {% if not is_manager %}
-            {{ form.input('organisation_text', _('Group or organisation'), data.organisation_text, errors,
-                 hint=_('Optional: the school, association or project you measure with.')) }}
-          {% endif %}
         </div>
-
-        {% if is_manager %}
-          <div class="c4w-form__section">
-            <h2>{{ _('Your organisation') }}</h2>
+        <div class="c4w-form__section"><h2>{{ _('About you') }}</h2>
+          {{ form.select('nationality', _('Nationality'), country_options, data.nationality or '', errors, required=true, empty_label=_('Choose…')) }}
+          {{ form.input('date_of_birth', _('Date of birth'), data.date_of_birth, errors, type='date', required=true) }}
+          {{ form.select('gender', _('Gender'), [('female', _('Female')), ('male', _('Male')), ('other', _('Other'))], data.gender or '', errors, empty_label=_('Prefer not to say')) }}
+        </div>
+        <div class="c4w-form__section">
+          <h2>{{ _('Organisation') }}</h2>
+          {% if not is_manager %}{{ form.checkbox('request_organisation', _('Request an organisation role (optional)'), data.request_organisation, errors) }}{% endif %}
+          <fieldset data-registration-org>
+            {{ form.select('org_type', _('Organisation type'), org_type_options, data.org_type or '', errors, required=true, empty_label=_('Choose…')) }}
             {{ form.radios('org_choice', _('The organisation is'), [('existing', _('already on IHP-WINS')), ('new', _('new to IHP-WINS'))], data.org_choice or 'existing', errors, required=true) }}
             <div data-org-existing>
               {{ form.lookup('ckan_org_id', _('Find your organisation'), 'ckan_organisation', data.ckan_org_id or '', errors, required=true) }}
@@ -90,22 +80,26 @@
             </div>
             <div data-org-new>
               {{ form.input('org_name_requested', _('New organisation name'), data.org_name_requested, errors) }}
+              {{ form.textarea('org_description', _('Organisation description'), data.org_description, errors, maxlength=5000) }}
+              {{ form.file('organisation_logo', _('Organisation logo (optional)'), errors, accept='image/png,image/jpeg,image/gif', hint=_('PNG, JPEG or GIF · up to 2 MB')) }}
               <p data-org-similar role="status"></p>
               {% call form.row() %}
-                {{ form.select('org_type', _('Organisation type'), org_type_options, data.org_type or '', errors, empty_label=_('Choose…')) }}
+                {{ form.select('org_country', _('Country'), country_options, data.org_country or '', errors, empty_label=_('Choose…')) }}
                 {{ form.input('org_url', _('Organisation website'), data.org_url, errors, type='url', placeholder='https://') }}
               {% endcall %}
               <button type="button" class="c4w-btn c4w-btn--quiet" data-existing-org>{{ _('Search existing organisations') }}</button>
             </div>
-            {{ form.input('job_title', _('Your role there'), data.job_title, errors, placeholder=_('e.g. monitoring coordinator')) }}
+            {{ form.select('requested_org_role', _('Requested role'), [('member', _('Member')), ('admin', _('Admin'))], data.requested_org_role or 'member', errors, required=true) }}
+            {{ form.input('job_title', _('Your role there'), data.job_title, errors, required=true, placeholder=_('e.g. monitoring coordinator')) }}
             {{ form.checkbox('responsibilities', _('I confirm I am authorised to represent this organisation and to publish its data.'), data.responsibilities, errors, required=true) }}
-          </div>
-        {% endif %}
+          </fieldset>
+        </div>
 
         <div class="c4w-form__section">
           <h2>{{ _('Privacy and terms') }}</h2>
           {{ form.checkbox('profile_visible', _('Show my contributor profile in Citizens4Water'), data.profile_visible, errors, hint=_('Optional. Display your name and affiliation with your projects in C4W. You can change this in My account. Your CKAN profile has its own settings.')) }}
-          {{ form.checkbox('terms', _('I accept the terms of use of IHP-WINS and the publication of what I submit under the licence I choose for it.'), data.terms, errors, required=true) }}
+          <p><a href="https://www.unesco.org/en/terms-use">{{ _('Terms of use') }}</a> · <a href="https://www.unesco.org/en/privacy-policy">{{ _('Privacy policy') }}</a></p>
+          {{ form.checkbox('terms', _('I accept the UNESCO terms of use and privacy policy.'), data.terms, errors, required=true) }}
         </div>
 
         {% if recaptcha_publickey %}

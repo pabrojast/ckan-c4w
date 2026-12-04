@@ -61,6 +61,9 @@
           </header>
           <ul class="c4w-explore">
             {% for item in nav %}
+              {% if item.stat == 'training_resources' %}
+                {% set item = dict(url=h.c4w_url('project_list') ~ '#country-filter', stat='represented_countries', label=_('Countries and territories represented')) %}
+              {% endif %}
               <li>
                 <a class="c4w-stat" href="{{ item.url }}">
                   <span class="c4w-stat__icon">{{ ui.icon(h.c4w_entity_icon(item.stat)) }}</span>
@@ -98,6 +101,7 @@
               <div class="c4w-featured__body">
                 <span class="c4w-featured__kicker">{{ _('Featured project') }}</span>
                 <h3>{{ featured_project.name }}</h3>
+                <span>{{ _('Profile completeness') }} · {{ featured_project.completeness_score }}/100</span>
                 {% if featured_project.description %}
                   <p>{{ featured_project.description | striptags | truncate(260) }}</p>
                 {% endif %}

@@ -80,11 +80,64 @@ def send_manager_decision(fullname, email, approved, note=None,
     return _send(fullname, email, subject, u'\n'.join(lines))
 
 
-def notify_moderators(subject, body):
-    """Notify explicitly assigned C4W administrators, without a global admin blast."""
-    recipients = moderation_recipients()
-    results = [_send(name, email, subject, body) for name, email in recipients]
-    return bool(results) and all(results)
+def notify_moderators(subject, body, event_key):
+    """Commit the outbox with the submission before contacting SMTP."""
+    from ckanext.c4w import db
+    if not db.Session.query(db.C4wReviewMail).filter_by(event_key=event_key).first():
+        db.Session.add(db.C4wReviewMail(event_key=event_key, subject=subject, body=body))
+    db.Session.commit()
+    return deliver_event(event_key)
+
+
+def deliver_event(event_key):
+    from ckanext.c4w import db
+    recipients = {email: name for name, email in claim_reviewers()}
+    def locked():
+        return db.Session.query(db.C4wReviewMail).filter_by(
+            event_key=event_key).populate_existing().with_for_update().one()
+    event = locked()
+    if event.complete:
+        db.Session.commit()
+        return True
+    deliveries = db.load_extras(event.deliveries)
+    if not deliveries:
+        deliveries = {email: 'pending' for email in recipients}
+        event.deliveries = db.dump_extras(deliveries)
+    db.Session.commit()
+    for email in deliveries:
+        event = locked()
+        recorded = db.load_extras(event.deliveries)
+        if recorded.get(email) in ('sent', 'removed'):
+            db.Session.commit()
+            continue
+        if email not in recipients:
+            recorded[email] = 'removed'
+        else:
+            sent = _send(recipients[email], email, event.subject, event.body)
+            recorded[email] = 'sent' if sent else 'failed'
+        event.deliveries = db.dump_extras(recorded)
+        db.Session.commit()
+    event = locked()
+    states = db.load_extras(event.deliveries).values()
+    event.complete = bool(states) and all(state in ('sent', 'removed') for state in states)
+    complete = event.complete
+    if complete:
+        parts = event_key.split(':')
+        if len(parts) == 3 and parts[0] in ('project', 'post', 'event', 'dataset'):
+            kind, row_id, version = parts
+            revision = (db.Session.query(db.C4wProjectRevision).filter_by(project_id=row_id)
+                        if kind == 'project' else db.Session.query(db.C4wContentRevision).filter_by(
+                            entity_type=kind, entity_id=row_id))
+            revision.filter_by(version=int(version)).update({'notification_status': 'sent'}, synchronize_session=False)
+    db.Session.commit()
+    return complete
+
+
+def retry_review_mail():
+    from ckanext.c4w import db
+    db.ensure_mappers()
+    keys = db.Session.query(db.C4wReviewMail.event_key).filter_by(complete=False).all()
+    return sum(deliver_event(key) for key, in keys), len(keys)
 
 
 def moderation_recipients():
@@ -96,7 +149,7 @@ def moderation_recipients():
         model.User.state == 'active').all()
     recipients = {}
     for user in users:
-        if user.email:
+        if (user.email or '').strip():
             recipients[user.email.strip().lower()] = user.fullname or user.name
     return [(name, email) for email, name in sorted(recipients.items())]
 
@@ -129,14 +182,16 @@ def _project_url(project, endpoint='project_detail'):
 
 
 def claim_reviewers():
-    """Content administrators AND sysadmins: both may decide a claim."""
+    """Use assigned C4W reviewers, with eligible system admins as fallback."""
     import ckan.model as model
-    recipients = dict((email, name) for name, email in
-                      moderation_recipients())
+    assigned = moderation_recipients()
+    if assigned:
+        return assigned
+    recipients = {}
     for user in model.Session.query(model.User).filter(
             model.User.sysadmin.is_(True),
             model.User.state == 'active').all():
-        if user.email and user.name not in ('default',):
+        if (user.email or '').strip() and user.name != 'default':
             recipients.setdefault(user.email.strip().lower(),
                                   user.fullname or user.name)
     return [(name, email) for email, name in sorted(recipients.items())]
@@ -163,9 +218,12 @@ def notify_claim_reviewers(project, user, claim):
     lines += [u'', claim.reason or u'', u'',
               tk._(u'Review it here:'), _claim_review_url()]
     body = u'\n'.join(lines)
-    results = [_send(name, email, subject, body)
-               for name, email in claim_reviewers()]
-    return bool(results) and all(results)
+    return notify_moderators(subject, body, 'claim:' + claim.id)
+
+
+def _claim_draft_url(claim):
+    from ckanext.c4w.logic import helpers
+    return helpers.c4w_url('claim_draft', claim_id=claim.id, qualified=True)
 
 
 def send_claim_decision(user, project, claim):
@@ -180,7 +238,7 @@ def send_claim_decision(user, project, claim):
             tk._(u'Your request was approved: you are now an editor of '
                  u'this project. Sign in to update its page and add data:'),
             u'',
-            _project_url(project) if project is not None else u'',
+            _claim_draft_url(claim),
         ]
     else:
         subject = tk._(u'About your request to manage "%s"') % name

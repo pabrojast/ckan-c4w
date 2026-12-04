@@ -233,16 +233,21 @@ def c4w_content_image_upload(context, data_dict):
 def c4w_content_submit(context, data_dict):
     tk.check_access('c4w_content_submit', context, data_dict)
     entity, row, rev = _working(context, data_dict)
+    if rev.status == 'pending':
+        return dictize(entity, row, rev)
     _, errors = validate(entity, db.load_extras(rev.payload), context, complete=True,
                          legacy_country=getattr(row, 'country', None))
     if errors:
         raise tk.ValidationError(errors)
     _touch(rev, 'pending'); rev.submitted_at = db._utcnow()
     rev.submitted_by = context['auth_user_obj'].id
-    Session.commit()
     from ckanext.c4w.logic import mail, helpers
-    sent = mail.notify_moderators(tk._('Citizens4Water: contribution submitted for review'),
-        helpers.c4w_url('content_review', entity=entity, content_id=row.id, qualified=True))
+    author = context['auth_user_obj']
+    url = helpers.c4w_url('content_review', entity=entity, content_id=row.id, qualified=True)
+    title = db.load_extras(rev.payload).get('title') or row.title
+    sent = mail.notify_moderators(tk._('Citizens4Water: %s submitted for review') % entity,
+        '%s\n%s\n%s' % (title, author.fullname or author.name, url),
+        '%s:%s:%s' % (entity, row.id, rev.version))
     rev.notification_status = 'sent' if sent else 'failed'
     Session.commit()
     return dictize(entity, row, rev)

@@ -11,6 +11,7 @@
 
     {% if mine and mine.status == 'pending' %}
       <p class="c4w-auth__lede">{{ _('Your request to manage this project is waiting for review. The Citizens4Water team will reply by e-mail.') }}</p>
+      <a class="c4w-btn" href="{{ h.c4w_url('claim_draft', claim_id=mine.id) }}">{{ _('Continue private draft') }}</a>
     {% else %}
       {% if mine and mine.status == 'rejected' %}
         <div class="c4w-form-errors" role="status">

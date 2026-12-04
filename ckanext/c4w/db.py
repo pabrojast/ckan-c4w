@@ -151,6 +151,7 @@ c4w_project_table = Table(
     Column('moderated', types.Boolean, default=False),
     Column('hidden', types.Boolean, default=False),
     Column('featured', types.Boolean, default=False),
+    Column('completeness_score', types.Integer, nullable=False, default=0, server_default='0'),
     Column('total_accesses', types.Integer, default=0),
     # Imported for fidelity and ordering parity, but frozen: the like button
     # is out of scope, so nothing increments these after the migration.
@@ -556,6 +557,7 @@ c4w_user_profile_table = Table(
     Column('given_name', types.UnicodeText),
     Column('surname', types.UnicodeText),
     Column('profile_visible', types.Boolean, default=False),
+    Column('registration_details', types.UnicodeText),
     Column('registration_next', types.UnicodeText),
     Column('terms_accepted_at', types.DateTime),
     Column('email_verified', types.Boolean, default=False),
@@ -634,6 +636,8 @@ c4w_project_claim_table = Table(
     Column('id', types.UnicodeText, primary_key=True, default=make_uuid),
     Column('project_id', types.UnicodeText, nullable=False),
     Column('user_id', types.UnicodeText, nullable=False),
+    Column('working_copy', types.UnicodeText),
+    Column('draft_version', types.Integer, default=0),
     Column('role_in_project', types.UnicodeText),
     Column('organisation', types.UnicodeText),
     Column('contact_email', types.UnicodeText),
@@ -649,6 +653,15 @@ c4w_project_claim_table = Table(
     Index('ix_c4w_project_claim_project', 'project_id', 'user_id'),
 )
 
+
+c4w_review_mail_table = Table(
+    'c4w_review_mail', metadata,
+    Column('event_key', types.UnicodeText, primary_key=True),
+    Column('subject', types.UnicodeText, nullable=False),
+    Column('body', types.UnicodeText, nullable=False),
+    Column('deliveries', types.UnicodeText, nullable=False, default='{}'),
+    Column('complete', types.Boolean, nullable=False, default=False),
+)
 
 c4w_portal_admin_table = Table(
     'c4w_portal_admin', metadata,
@@ -672,6 +685,7 @@ c4w_deletion_table = Table(
 )
 
 _ALL_TABLES = [
+    c4w_review_mail_table,
     c4w_portal_admin_table,
     c4w_project_claim_table,
     c4w_deletion_table,
@@ -762,6 +776,10 @@ class C4wContentRevision(DomainObject):
     pass
 
 
+class C4wReviewMail(DomainObject):
+    pass
+
+
 class C4wPortalAdmin(DomainObject):
     pass
 
@@ -812,6 +830,7 @@ def _ensure_mappers():
     mapper(C4wUserProfile, c4w_user_profile_table)
     mapper(C4wProjectRevision, c4w_project_revision_table)
     mapper(C4wContentRevision, c4w_content_revision_table)
+    mapper(C4wReviewMail, c4w_review_mail_table)
     mapper(C4wPortalAdmin, c4w_portal_admin_table)
     mapper(C4wProjectClaim, c4w_project_claim_table)
     mapper(C4wDeletion, c4w_deletion_table)
@@ -840,12 +859,16 @@ def ensure_mappers():
 #
 # Tuples are (table_name, column_name, column_sql_type).
 _AUTO_HEAL_COLUMNS = [
+    ('c4w_project_claim', 'working_copy', 'TEXT'),
+    ('c4w_project_claim', 'draft_version', 'INTEGER DEFAULT 0'),
+    ('c4w_project', 'completeness_score', 'INTEGER NOT NULL DEFAULT 0'),
     *[(table, column, 'TEXT') for table in ('c4w_project_revision', 'c4w_content_revision')
       for column in ('submitted_by', 'modified_by', 'notification_status')],
     ('c4w_organisation', 'hidden', 'BOOLEAN NOT NULL DEFAULT FALSE'),
     ('c4w_event', 'hidden', 'BOOLEAN NOT NULL DEFAULT FALSE'),
     ('c4w_post', 'hidden', 'BOOLEAN NOT NULL DEFAULT FALSE'),
     ('c4w_platform', 'hidden', 'BOOLEAN NOT NULL DEFAULT FALSE'),
+    ('c4w_user_profile', 'registration_details', 'TEXT'),
     ('c4w_user_profile', 'registration_next', 'TEXT'),
     ('c4w_user_profile', 'given_name', 'TEXT'),
     ('c4w_user_profile', 'surname', 'TEXT'),

@@ -30,7 +30,7 @@ def env(base_env, monkeypatch):
     add(base_env, 'lake', url='https://lake.example.org/',
         author_email='lake@example.org', data_url='https://data.example.org/',
         image1_url='lake.jpg', country=True,
-        extras={'source': gaps.IMPORT_SOURCE})
+        extras={'source': gaps.IMPORT_SOURCE, 'project_license': 'CC BY', 'project_license_source': 'https://lake.example.org/terms', 'data_license': 'CC0', 'data_license_source': 'https://data.example.org/terms'})
     add(base_env, 'portal-own', extras={})
     return base_env
 
@@ -80,7 +80,7 @@ def test_list_counts_imported_projects_and_filters(env):
     assert [r['slug'] for r in result['results']] == ['river']
     river = result['results'][0]
     assert river['open'] == ['website', 'contact', 'data', 'image', 'status',
-                             'country']
+                             'country', 'project_license', 'data_license']
     assert river['suggested_website'] == 'https://river.example.org/'
     assert river['version'] and not river['blocked']
     assert result['counts']['website'] == 1 and result['counts']['description'] == 0
@@ -104,7 +104,7 @@ def test_filling_writes_only_what_was_typed_and_clears_flags(env):
     assert 'suggested_website' not in extras and 'suggestion_evidence' not in extras
     assert extras['gap_fills'][-1]['by'] == 'other'
     assert set(extras['gap_fills'][-1]['filled']) == {'url', 'author_email', 'status'}
-    assert result['open'] == ['data', 'image', 'country']
+    assert result['open'] == ['data', 'image', 'country', 'project_license', 'data_license']
     assert project_write._revision(project).status == 'approved'
 
 

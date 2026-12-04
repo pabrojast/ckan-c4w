@@ -38,8 +38,8 @@
         <section class="c4w-form__section">
           <p class="c4w-eyebrow">{{ _('Step') }} {{ step_number }} / 6</p>
           <h2>{{ _(step.title) }}</h2>
-          <p class="c4w-field__hint">{{ _('Fields marked * are required when sending for review. You can save an incomplete draft.') }}</p>
-          {% snippet 'c4w/snippets/editor_fields.html', fields=step.fields, data=data, errors=errors, image_limit=image_limit, map_style=map_style %}
+          <p class="c4w-field__hint">{{ _('You can update individual fields. Existing gaps can be completed later.') if draft and draft.published else _('Fields marked * are required when sending for review. You can save an incomplete draft.') }}</p>
+          {% snippet 'c4w/snippets/editor_fields.html', fields=step.fields, data=data, errors=errors, image_limit=image_limit, map_style=map_style, partial=(draft and draft.published) %}
         </section>
         {% if step_number == 6 %}{% snippet 'c4w/snippets/project_summary.html', data=data, steps=steps %}{% endif %}
         <div class="c4w-form__actions">

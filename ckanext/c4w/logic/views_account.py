@@ -20,7 +20,13 @@ def account():
         listing = tk.get_action('c4w_my_submissions')({}, {})
     except tk.NotAuthorized:
         tk.abort(403, tk._('Not authorized'))
+    from ckanext.c4w import db
+    requests = db.Session.query(db.C4wProjectClaim.id, db.C4wProjectClaim.status, db.C4wProject.name).join(
+        db.C4wProject, db.C4wProject.id == db.C4wProjectClaim.project_id).filter(
+        db.C4wProjectClaim.user_id == user.id, db.C4wProject.approved.is_(True),
+        db.C4wProject.hidden.isnot(True)).order_by(db.C4wProjectClaim.created.desc()).all()
     return tk.render('c4w/account.html', extra_vars={
+        'project_requests': requests,
         'groups': listing.get('groups') or [],
         'user': user,
         'profile': tk.get_action('c4w_user_profile_show')({}, {}),

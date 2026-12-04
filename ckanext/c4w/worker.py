@@ -11,6 +11,17 @@ from rq import Worker as RQWorker
 
 
 class C4wWorker(Worker):
+    def run_maintenance_tasks(self):
+        super().run_maintenance_tasks()
+        from ckanext.c4w import db
+        from ckanext.c4w.logic.mail import retry_review_mail
+        try:
+            retry_review_mail()
+        except Exception:
+            self.log.exception('C4W review email retry failed')
+        finally:
+            db.Session.remove()
+
     def main_work_horse(self, job, queue):
         return RQWorker.main_work_horse(self, job, queue)
 

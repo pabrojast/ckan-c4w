@@ -28,6 +28,10 @@ def c4w_stats(context, data_dict):
         return query.count()
 
     return {
+        'represented_countries': Session.query(db.C4wTermLink.term).join(
+            db.C4wProject, db.C4wProject.id == db.C4wTermLink.entity_id).filter(
+            db.C4wTermLink.entity_type == 'project', db.C4wTermLink.vocabulary == 'country',
+            db.C4wProject.approved.is_(True), db.C4wProject.hidden.isnot(True)).distinct().count(),
         'projects': _public(db.C4wProject),
         'organisations': _public(db.C4wOrganisation),
         # The two resource surfaces are counted apart because they are two

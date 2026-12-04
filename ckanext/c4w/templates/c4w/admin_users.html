@@ -27,7 +27,7 @@
   </section>
   <section aria-labelledby="c4w-current-admins">
     <h2 id="c4w-current-admins">{{ _('Current C4W administrators') }} ({{ listing.administrators | length }})</h2>
-    {% if not listing.notification_count %}<p class="c4w-note">{{ _('No active C4W administrator has an email address configured for notifications. Requests remain available in Moderation.') }}</p>{% endif %}
+    {% if not listing.notification_count %}<p class="c4w-note">{{ _('No active C4W administrator has an email address configured for notifications. Eligible system administrators receive review notifications as a fallback.') }}</p>{% endif %}
     {% if listing.administrators %}
       <ul class="c4w-admin-user-list">
       {% for user in listing.administrators %}

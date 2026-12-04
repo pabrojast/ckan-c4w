@@ -62,6 +62,10 @@ def contribution_next(target):
     preview = tk.config.get('ckanext.c4w.preview_prefix')
     if preview:
         prefixes.append('/' + str(preview).strip('/'))
+    import re
+    path = re.sub(r'^/[a-z]{2}(?:[_-][A-Za-z]{2})?(?=/)', '', path, count=1)
+    if any(re.fullmatch(re.escape(prefix) + r'/project/[a-zA-Z0-9_-]+/claim', path) for prefix in prefixes):
+        return target
     if any(path == prefix + '/submit' or path.startswith(prefix + '/submit/')
            for prefix in prefixes) and not any(part in ('.', '..') for part in path.split('/')):
         return target

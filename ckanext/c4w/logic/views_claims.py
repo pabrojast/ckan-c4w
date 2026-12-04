@@ -18,7 +18,7 @@ FIELDS = ('role_in_project', 'organisation', 'contact_email',
 def project_claim(slug):
     user, response = require_user()
     if response is not None:
-        return response
+        return redirect(c4w_helpers.c4w_register_url(c4w_helpers.c4w_url('project_claim', slug=slug)))
     try:
         project = tk.get_action('c4w_project_show')({}, {'id': slug})
     except tk.ObjectNotFound:
@@ -36,7 +36,7 @@ def project_claim(slug):
     if request.method == 'POST':
         values = {key: request.form.get(key, u'') for key in FIELDS}
         try:
-            tk.get_action('c4w_project_claim_create')({}, dict(
+            claim = tk.get_action('c4w_project_claim_create')({}, dict(
                 values, project=project['id']))
         except tk.ValidationError as exc:
             errors = exc.error_dict
@@ -44,8 +44,37 @@ def project_claim(slug):
             tk.h.flash_success(tk._(
                 'Thank you. Your request was sent to the Citizens4Water '
                 'team, who will reply by e-mail.'))
-            return redirect(detail)
+            return redirect(c4w_helpers.c4w_url('claim_draft', claim_id=claim['id']))
     return tk.render('c4w/project_claim.html', extra_vars={
         'project': project, 'values': values, 'errors': errors,
         'mine': mine,
     })
+
+
+def draft(claim_id):
+    from ckanext.c4w.logic import forms
+    from ckanext.c4w.logic.action.claim_drafts import FIELDS
+    _, response = require_user()
+    if response is not None:
+        return response
+    try:
+        state = tk.get_action('c4w_claim_draft_show')({}, {'id': claim_id})
+    except tk.ObjectNotFound:
+        return tk.abort(404)
+    errors = {}
+    if request.method == 'POST':
+        data = forms.parse_form_data(request.form, multi=('country', 'topic'))
+        try:
+            state = tk.get_action('c4w_claim_draft_update')({}, dict(data, id=claim_id))
+        except tk.NotAuthorized:
+            return tk.abort(403)
+        except tk.ValidationError as exc:
+            errors = forms.errors_for_template(exc.error_dict)
+            state['data'].update({f['name']: data[f['name']] for f in FIELDS if f['name'] in data})
+            state['version'] = data.get('version')
+        else:
+            if state['transferred']:
+                return redirect(c4w_helpers.c4w_url('submit_project_step', project_id=state['project_id'], step=6))
+            tk.h.flash_success(tk._('Your private draft was saved.'))
+            return redirect(c4w_helpers.c4w_url('claim_draft', claim_id=claim_id))
+    return tk.render('c4w/claim_draft.html', extra_vars=dict(state=state, fields=FIELDS, errors=errors))

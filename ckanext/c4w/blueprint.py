@@ -467,6 +467,8 @@ def _register(bp):
                     methods=['GET'])
     bp.add_url_rule('/project/<slug>/geojson', 'project_geojson',
                     project_geojson, methods=['GET'])
+    from ckanext.c4w.logic import views_claims
+    bp.add_url_rule('/account/project-request/<claim_id>', 'claim_draft', views_claims.draft, methods=['GET', 'POST'])
     bp.add_url_rule('/project/<slug>/claim', 'project_claim',
                     project_claim, methods=['GET', 'POST'])
 

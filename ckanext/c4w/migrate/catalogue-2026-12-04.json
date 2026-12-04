@@ -1,0 +1,893 @@
+{
+  "checked": "2026-12-04",
+  "projects": [
+    {
+      "slug": "alabama-water-watch-aww",
+      "id": "59391f61-58ef-4da0-b028-5478c76e9a2b",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.7266/7x76e2nx",
+          "fields": {
+            "data_url": "https://doi.org/10.7266/7x76e2nx"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "all-about-arsenic",
+      "id": "c01cfcf4-2f4a-4bc3-a812-28d3b414eaf2",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=113259eb4e9445f0a405f08671ce7478",
+          "fields": {
+            "data_url": "https://www.arcgis.com/home/item.html?id=113259eb4e9445f0a405f08671ce7478"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "anglers-riverfly-monitoring-initiative-armi",
+      "id": "8613beef-5a0a-4450-b427-3f8000a2f337",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.riverflies.org/riverfly-monitoring-initiative-rmi",
+          "fields": {
+            "how_to_participate": "Contact the Riverfly Partnership to join a local group and arrange training in riverfly sampling."
+          }
+        },
+        {
+          "source": "https://www.riverflies.org/cartographer",
+          "fields": {
+            "data_url": "https://www.riverflies.org/cartographer"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "bellingen-riverwatch",
+      "id": "53dfda60-930d-41e7-8c7f-1da06d690b60",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://data.nsw.gov.au/data/dataset/bellingen-riverwatch",
+          "fields": {
+            "data_license": "Creative Commons Attribution",
+            "data_license_scope": "Bellingen Riverwatch community water quality data, 2017 onwards.",
+            "data_license_source": "https://data.nsw.gov.au/data/dataset/bellingen-riverwatch",
+            "data_license_checked": "2026-12-04"
+          }
+        },
+        {
+          "source": "https://www.environment.nsw.gov.au/research-and-publications/your-research/citizen-science/get-involved/bellingen-riverwatch",
+          "fields": {
+            "url": "https://www.ozgreen.org/bellingenriverwatch",
+            "how_to_participate": "Volunteers monitor water quality in the Bellinger and Kalang rivers through OzGREEN’s Bellingen Riverwatch program."
+          }
+        }
+      ]
+    },
+    {
+      "slug": "canadian-lakes-loon-survey-clls",
+      "id": "f8543f18-58ce-42f7-b73b-fc2514a58eb2",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.15468/u0qiy1",
+          "fields": {
+            "data_url": "https://doi.org/10.15468/u0qiy1"
+          }
+        },
+        {
+          "source": "https://doi.org/10.15468/u0qiy1",
+          "fields": {
+            "data_license": "CC-BY-NC-4.0",
+            "data_license_scope": "Canadian Lakes Loon Survey",
+            "data_license_source": "https://doi.org/10.15468/u0qiy1",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "carvel-pitted-delta-lakes-survey",
+      "id": "30ecdf6f-f347-45c2-a811-2c5cfad55e7e",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.25976/9h1b-ja71",
+          "fields": {
+            "data_license": "ODC-BY-1.0",
+            "data_license_scope": "Carvel Pitted Delta Lakes Survey",
+            "data_license_source": "https://doi.org/10.25976/9h1b-ja71",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cientificos-de-la-basura",
+      "id": "959a370e-822a-4dca-8966-d2463da22ff9",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.15127648",
+          "fields": {
+            "data_url": "https://doi.org/10.5281/zenodo.15127648"
+          }
+        },
+        {
+          "source": "https://doi.org/10.5281/zenodo.15127648",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Abundance, composition and characteristics of plastic bottles and caps on Pacific Latin American beaches and human settlements, registered by the Científicos de la Basura citizen science program",
+            "data_license_source": "https://doi.org/10.5281/zenodo.15127648",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "citclops",
+      "id": "2dca83f4-a8c4-4cac-8dc3-f5ee25296b7e",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.3497439",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Citclops data 2015-2019",
+            "data_license_source": "https://doi.org/10.5281/zenodo.3497439",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "citizen-lake-monitoring-program",
+      "id": "c971786d-461a-41ee-bc53-316520fe7678",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.6073/pasta/2af6b18453a776fc66f3be625d23d978",
+          "fields": {
+            "data_url": "https://doi.org/10.6073/pasta/2af6b18453a776fc66f3be625d23d978"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "clinton-river-watershed-council-crwc",
+      "id": "a027388c-a98f-42b4-8b4f-f93b6f4501e1",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.25976/rt48-mp01",
+          "fields": {
+            "data_license": "ODC-BY-1.0",
+            "data_license_scope": "Lake Erie Volunteer Science Network - Clinton River Watershed Council",
+            "data_license_source": "https://doi.org/10.25976/rt48-mp01",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cocorahs-community-collaborative-rain-hail-and-snow",
+      "id": "577d3cc9-1119-49f6-95f8-eadd5f53694e",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.cocorahs.org/",
+          "fields": {
+            "project_license": "CC BY 4.0",
+            "project_license_scope": "CoCoRaHS website content unless a particular item specifies otherwise.",
+            "project_license_source": "https://www.cocorahs.org/",
+            "project_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "community-science-institute-csi-groundwater-monitoring",
+      "id": "47944697-cbbf-4b40-a52b-3688e4f67c6c",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://database.communityscience.org/",
+          "fields": {
+            "data_url": "https://database.communityscience.org/"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "crowdwater",
+      "id": "1a7e35df-1585-4c3c-a5b2-5ccce6064210",
+      "modified": "2025-10-27T13:09:11",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.15356572",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "CrowdWater Status 2025-05-07",
+            "data_license_source": "https://doi.org/10.5281/zenodo.15356572",
+            "data_license_checked": "2026-12-04"
+          }
+        },
+        {
+          "source": "https://crowdwater.ch/en/manual-data-download/",
+          "fields": {
+            "author_email": "info@crowdwater.ch"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "datastream",
+      "id": "49c20ce6-33e6-4ff9-b58c-df88ee90d933",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://datastream.org/en-ca/terms",
+          "fields": {
+            "project_license": "Prior written consent required",
+            "project_license_scope": "DataStream-owned site materials, including graphics, user interface and logos. See the exceptions and permissions in the site terms.",
+            "project_license_source": "https://datastream.org/en-ca/terms",
+            "project_license_checked": "2026-12-04"
+          }
+        },
+        {
+          "source": "https://datastream.org/en-ca/terms",
+          "fields": {
+            "data_license": "Varies by dataset",
+            "data_license_scope": "Each contributor retains ownership. Consult the licence attached to the individual dataset.",
+            "data_license_source": "https://datastream.org/en-ca/terms",
+            "data_license_checked": "2026-12-04"
+          }
+        },
+        {
+          "source": "https://datastream.org/en-ca/documentation/explore-tool",
+          "fields": {
+            "author_email": "team@datastream.org"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "dragonfly-mercury-project-dmp",
+      "id": "308f898f-8780-4bde-a4a6-c007d4c92d52",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5066/p9iscf8l",
+          "fields": {
+            "data_url": "https://doi.org/10.5066/p9iscf8l"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "erica-environmental-monitoring-through-civic-engagement",
+      "id": "9824a543-8d1e-4568-b5bc-db29f214daaa",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.ericaproject.eu/wp-content/uploads/2024/11/ERICA_WP2_A24_Report_29_08_2024.pdf",
+          "fields": {
+            "country": [
+              "ES",
+              "IT",
+              "PL"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "eyeonwater",
+      "id": "b0e32c07-94d5-464b-914d-419fadaec6ff",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.14017143",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "EyeOnWater training dataset for assessing the inclusion of water images",
+            "data_license_source": "https://doi.org/10.5281/zenodo.14017143",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "freshwater-watch-parma",
+      "id": "38b2ce30-fa14-4274-afaf-57cfab1e80d0",
+      "modified": "2025-12-05T11:22:24.994335",
+      "evidence": [
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=9b59fec944d44c9abb6588b90d2ff6ad",
+          "fields": {
+            "data_url": "https://www.arcgis.com/home/item.html?id=9b59fec944d44c9abb6588b90d2ff6ad"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "frog-census",
+      "id": "aaa13b45-e40c-4fb3-b4e9-02c4f8f97d89",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.15468/96nqw6",
+          "fields": {
+            "data_url": "https://doi.org/10.15468/96nqw6"
+          }
+        },
+        {
+          "source": "https://doi.org/10.15468/96nqw6",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Melbourne Water Frog Census",
+            "data_license_source": "https://doi.org/10.15468/96nqw6",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "groundwater-dependent-vegetation-gdv-mapping",
+      "id": "10c4f36e-fb50-426b-8dfe-92b4f3086082",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://data.nt.gov.au/dataset/nt-flora-atlas",
+          "fields": {
+            "data_license": "Creative Commons Attribution",
+            "data_license_scope": "Northern Territory Flora Atlas dataset linked by this project.",
+            "data_license_source": "https://data.nt.gov.au/dataset/nt-flora-atlas",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "growdb",
+      "id": "6e24f1f1-46a3-4132-bc39-53eb6a2d58a2",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.14748958",
+          "fields": {
+            "data_url": "https://doi.org/10.5281/zenodo.14748958"
+          }
+        },
+        {
+          "source": "https://doi.org/10.5281/zenodo.14748958",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "The Genome Resolved Open Watersheds database (GROWdb V2)",
+            "data_license_source": "https://doi.org/10.5281/zenodo.14748958",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hui-o-ka-wai-ola",
+      "id": "bb5508e0-0854-47bd-b8cc-72507ec7677b",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.830049",
+          "fields": {
+            "data_url": "https://doi.org/10.5281/zenodo.830049"
+          }
+        },
+        {
+          "source": "https://doi.org/10.5281/zenodo.830049",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Hui o ka Wai Ola Water Quality Data",
+            "data_license_source": "https://doi.org/10.5281/zenodo.830049",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hydrocolor",
+      "id": "9fb3b6e9-6650-47eb-a0cb-be7d858b86ef",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://github.com/Thomas-Leeuw/HydroColor/blob/main/LICENSE",
+          "fields": {
+            "project_license": "GPL-3.0",
+            "project_license_scope": "HydroColor application source code in the published repository.",
+            "project_license_source": "https://github.com/Thomas-Leeuw/HydroColor/blob/main/LICENSE",
+            "project_license_checked": "2026-12-04"
+          }
+        },
+        {
+          "source": "https://github.com/Thomas-Leeuw/HydroColor",
+          "fields": {
+            "url": "https://github.com/Thomas-Leeuw/HydroColor"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "indiana-clean-lakes",
+      "id": "fbe1552e-c73d-4918-b773-0643dad17885",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.6073/pasta/3c9b91af3904e5132a878b92c470749e",
+          "fields": {
+            "data_url": "https://doi.org/10.6073/pasta/3c9b91af3904e5132a878b92c470749e"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "indigenous-observation-network-ion",
+      "id": "a184936b-d6b9-4662-85c8-8cfee95f7563",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.usgs.gov/data/water-quality-data-yukon-river-basin-alaska-and-canada",
+          "fields": {
+            "data_license": "CC0 1.0",
+            "data_license_scope": "USGS Water Quality Data in the Yukon River Basin, Alaska and Canada.",
+            "data_license_source": "https://www.usgs.gov/data/water-quality-data-yukon-river-basin-alaska-and-canada",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "iowater",
+      "id": "39ab8e72-9427-40de-bdc8-651b1ef5f04b",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=509f1d3b8f974aad89feeb88199c5824",
+          "fields": {
+            "data_url": "https://www.arcgis.com/home/item.html?id=509f1d3b8f974aad89feeb88199c5824"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "kduino",
+      "id": "31ca8599-2047-401a-a4d4-b8824b45a40b",
+      "modified": "2026-02-11T01:22:04.873061",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.3906018",
+          "fields": {
+            "data_url": "https://doi.org/10.5281/zenodo.3906018"
+          }
+        },
+        {
+          "source": "https://doi.org/10.5281/zenodo.3906018",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Data from KdUINO Pro deployed at Loch Leven (Scotland)",
+            "data_license_source": "https://doi.org/10.5281/zenodo.3906018",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "lake-observations-from-citizen-scientists-and-satellites-locss",
+      "id": "1c53bb4b-c2f0-48aa-9c48-6fbc70f769e2",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.locss.org/view-lake-data",
+          "fields": {
+            "country": [
+              "BD",
+              "CA",
+              "CL",
+              "CO",
+              "ES",
+              "FR",
+              "IN",
+              "KE",
+              "NP",
+              "PK",
+              "US"
+            ]
+          }
+        },
+        {
+          "source": "https://www.locss.org/view-lake-data",
+          "fields": {
+            "data_url": "https://www.locss.org/view-lake-data"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "lake-partner-program-lpp",
+      "id": "478dd866-838f-490d-8c42-73344d8b2df2",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.25976/fxsw-ym39",
+          "fields": {
+            "data_url": "https://doi.org/10.25976/fxsw-ym39"
+          }
+        },
+        {
+          "source": "https://doi.org/10.25976/fxsw-ym39",
+          "fields": {
+            "data_license": "ODC-BY-1.0",
+            "data_license_scope": "Ontario Lake Partner Program (LPP)",
+            "data_license_source": "https://doi.org/10.25976/fxsw-ym39",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "locss",
+      "id": "330ede1f-e806-4463-97f6-8af8508b29a6",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5067/locss-l1v10",
+          "fields": {
+            "data_url": "https://doi.org/10.5067/locss-l1v10"
+          }
+        },
+        {
+          "source": "https://www.locss.org/view-lake-data",
+          "fields": {
+            "country": [
+              "BD",
+              "CA",
+              "CL",
+              "CO",
+              "ES",
+              "FR",
+              "IN",
+              "KE",
+              "NP",
+              "PK",
+              "US"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "mikisew-cree-first-nation",
+      "id": "95b39a2d-162b-4ef1-81a9-78dd3bf21ebb",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.25976/afj8-cc25",
+          "fields": {
+            "data_url": "https://doi.org/10.25976/afj8-cc25"
+          }
+        },
+        {
+          "source": "https://doi.org/10.25976/afj8-cc25",
+          "fields": {
+            "data_license": "ODC-BY-1.0",
+            "data_license_scope": "Mikisew Cree First Nation - Community Based Monitoring Program",
+            "data_license_source": "https://doi.org/10.25976/afj8-cc25",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "minisass",
+      "id": "6fdd16ad-ed05-447b-9f6e-b560ef73eea0",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://github.com/iwmihq/miniSASS/blob/main/Licence.md",
+          "fields": {
+            "project_license": "GPL-3.0",
+            "project_license_scope": "Source code of the miniSASS monitoring platform.",
+            "project_license_source": "https://github.com/iwmihq/miniSASS/blob/main/Licence.md",
+            "project_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "modular-river-survey-morph",
+      "id": "ad3141bd-f716-49fa-93d6-4838fc107af1",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=324bbf7004d74a37b15b859c7a7c7a77",
+          "fields": {
+            "data_url": "https://www.arcgis.com/home/item.html?id=324bbf7004d74a37b15b859c7a7c7a77"
+          }
+        },
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=324bbf7004d74a37b15b859c7a7c7a77",
+          "fields": {
+            "data_license": "CC BY-NC 4.0",
+            "data_license_scope": "Modular River Survey: MoRPh Rivers Citizen Science",
+            "data_license_source": "https://www.arcgis.com/home/item.html?id=324bbf7004d74a37b15b859c7a7c7a77",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "mping",
+      "id": "70175deb-727d-407d-92ba-242694e9a4a1",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.26023/behz-fznf-7s11",
+          "fields": {
+            "data_url": "https://doi.org/10.26023/behz-fznf-7s11"
+          }
+        },
+        {
+          "source": "https://doi.org/10.26023/behz-fznf-7s11",
+          "fields": {
+            "data_license": "UCAR Terms of Use",
+            "data_license_scope": "mPing Observations. Version 1.0",
+            "data_license_source": "https://doi.org/10.26023/behz-fznf-7s11",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "opal-water-survey",
+      "id": "f5176530-8ba8-4054-94e8-7ee7d0750b0b",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.imperial.ac.uk/opal/data-download/",
+          "fields": {
+            "data_license": "CC BY-NC-SA 4.0",
+            "data_license_scope": "OPAL survey data made available by Imperial College London.",
+            "data_license_source": "https://www.imperial.ac.uk/opal/data-download/",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "ottawa-riverkeeper",
+      "id": "857d0043-8c48-4dbb-8806-7eeef2c3fa3e",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.25976/ubs3-6743",
+          "fields": {
+            "data_url": "https://doi.org/10.25976/ubs3-6743"
+          }
+        },
+        {
+          "source": "https://doi.org/10.25976/ubs3-6743",
+          "fields": {
+            "data_license": "ODC-BY-1.0",
+            "data_license_scope": "Ottawa Riverkeeper Riverwatch Data",
+            "data_license_source": "https://doi.org/10.25976/ubs3-6743",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "plastic-pirates-go-europe",
+      "id": "94b36070-3d41-4aa7-bebc-433fa0c65f62",
+      "modified": "2025-10-01T09:39:17",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.14506686",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Plastic Pirates - Go Europe!: Floating macro-, meso- and microlitter data collected by citizens in rivers in Europe between 2022 and 2024",
+            "data_license_source": "https://doi.org/10.5281/zenodo.14506686",
+            "data_license_checked": "2026-12-04"
+          }
+        },
+        {
+          "source": "https://zenodo.org/records/7986321",
+          "fields": {
+            "project_license": "CC BY 4.0",
+            "project_license_scope": "English teaching materials and worksheets, May 2022 edition.",
+            "project_license_source": "https://zenodo.org/records/7986321",
+            "project_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "plastikpiraten",
+      "id": "bee77aae-7aaa-40ef-bbf0-d120be7cd0c0",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.14506686",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Plastic Pirates - Go Europe!: Floating macro-, meso- and microlitter data collected by citizens in rivers in Europe between 2022 and 2024",
+            "data_license_source": "https://doi.org/10.5281/zenodo.14506686",
+            "data_license_checked": "2026-12-04"
+          }
+        },
+        {
+          "source": "https://doi.org/10.5281/zenodo.14506686",
+          "fields": {
+            "data_url": "https://doi.org/10.5281/zenodo.14506686"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "preservamos",
+      "id": "c2a728f5-1593-4d36-b86b-f0b9a48e7fdb",
+      "modified": "2025-11-13T15:17:05.958671",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.5281/zenodo.17516303",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "PreserVamos - Ecological data on aquatic ecosystems in Argentina collected through citizen science monitoring",
+            "data_license_source": "https://doi.org/10.5281/zenodo.17516303",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "rive-methodology-riparian-vegetation-form",
+      "id": "9b8e69e0-9538-4040-8eef-0b4c6d1b9424",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.nnb.isprambiente.it/it/citizen-science/vegetazione-riparia",
+          "fields": {
+            "data_license": "CC BY 4.0",
+            "data_license_scope": "Riparian vegetation data published by the Network Nazionale della Biodiversità (NNB).",
+            "data_license_source": "https://www.nnb.isprambiente.it/it/citizen-science/vegetazione-riparia",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "rouge-river-friends-of-the-rouge-fotr",
+      "id": "f6284169-2a92-404f-9c3c-28f6cb07546e",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://therouge.org/",
+          "fields": {
+            "url": "https://therouge.org/",
+            "author_email": "friends@therouge.org"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "save-the-sound",
+      "id": "a39d8c4c-96df-44f4-b881-b8e4c4d2d03a",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=e98a25cc1b5a4d818cb801a2c77a5b2d",
+          "fields": {
+            "data_url": "https://www.arcgis.com/home/item.html?id=e98a25cc1b5a4d818cb801a2c77a5b2d"
+          }
+        },
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=e98a25cc1b5a4d818cb801a2c77a5b2d",
+          "fields": {
+            "data_license": "EPA Terms of Use for Geospatial Data",
+            "data_license_scope": "LIS - Save the Sound Unified Water Study",
+            "data_license_source": "https://www.arcgis.com/home/item.html?id=e98a25cc1b5a4d818cb801a2c77a5b2d",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "stream-health-monitoring-and-assessment-kit-shmak",
+      "id": "9258b81c-02fe-4578-9418-67a8c7e8e228",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://niwa.co.nz/about-niwa/terms",
+          "fields": {
+            "project_license": "CC BY 4.0",
+            "project_license_scope": "NIWA-owned explanatory text on its SHMAK website, subject to the listed exceptions.",
+            "project_license_source": "https://niwa.co.nz/about-niwa/terms",
+            "project_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "te-awarua-o-porirua-harbour-citizen-science-monitoring-programme",
+      "id": "d02c03fb-07ba-4ab4-bc75-2f24a8c4cfa7",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.gw.govt.nz/your-council/legal/",
+          "fields": {
+            "project_license": "CC BY 4.0",
+            "project_license_scope": "Greater Wellington Regional Council-owned project website text, subject to the exclusions in its terms.",
+            "project_license_source": "https://www.gw.govt.nz/your-council/legal/",
+            "project_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "texas-stream-team-tst",
+      "id": "22f30ba7-cc5d-4a3e-80f6-eb0a1f69c976",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=3a75af41ba60416489d60e94f9e56d0f",
+          "fields": {
+            "data_url": "https://www.arcgis.com/home/item.html?id=3a75af41ba60416489d60e94f9e56d0f"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "thames-river-watch",
+      "id": "9fbde6fc-597c-464f-9eb4-3e2740dee167",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.arcgis.com/home/item.html?id=fc3628d01594483286216b62bb37594d",
+          "fields": {
+            "data_url": "https://www.arcgis.com/home/item.html?id=fc3628d01594483286216b62bb37594d"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "the-lakes-of-missouri-volunteer-program",
+      "id": "42d0bc11-e06a-445d-b7d4-d2241bf4ccfe",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://www.lmvp.org/data",
+          "fields": {
+            "data_url": "https://www.lmvp.org/data"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "upper-murrumbidgee-waterwatch",
+      "id": "754c572b-84ee-433d-af29-d458fc7cbd6c",
+      "modified": "2026-11-22T14:50:29",
+      "evidence": [
+        {
+          "source": "https://doi.org/10.15468/fhrunt",
+          "fields": {
+            "data_license": "CC-BY-4.0",
+            "data_license_scope": "Upper Murrumbidgee Waterwatch",
+            "data_license_source": "https://doi.org/10.15468/fhrunt",
+            "data_license_checked": "2026-12-04"
+          }
+        }
+      ]
+    }
+  ]
+}

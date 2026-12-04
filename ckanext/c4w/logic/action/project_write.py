@@ -43,6 +43,8 @@ def _snapshot(project):
     from ckanext.c4w.logic import legacy
     out['language'] = legacy.languages(out.get('language'))
     out['country'] = [v.upper() for v in out.get('country', [])]
+    if data.get('status_unverified'):
+        out['status'] = ''
     out['editors'] = data['relations'].get('editor', [])
     for name in ('image1', 'image2', 'image3'):
         out[name + '_url'] = data.get(name + '_url') or ''
@@ -122,7 +124,7 @@ def c4w_project_update(context, data_dict):
         raise tk.ValidationError({'step': [tk._('Invalid step.')]})
     revision = _editable_revision(project, context, data_dict)
     payload = db.load_extras(revision.payload)
-    updates, errors = fields.validate(dict(payload, **data_dict), step=step, context=context, baseline=_snapshot(project) if project.legacy_id else None)
+    updates, errors = fields.validate(dict(payload, **data_dict), step=step, context=context, baseline=_snapshot(project) if project.approved or project.legacy_id else None)
     if errors:
         raise tk.ValidationError(errors)
     payload.update(updates)
@@ -130,9 +132,11 @@ def c4w_project_update(context, data_dict):
         if step == 6 and checks.is_truthy(data_dict.get('remove_' + name)):
             payload[name + '_url'] = ''
     submitting = data_dict.get('action') == 'submit'
+    if submitting and revision.status == 'pending':
+        raise tk.ValidationError({'message': [tk._('This project is already in review.')]})
     if submitting:
         normalized, errors = fields.validate(payload, complete=True, context=context,
-            baseline=_snapshot(project) if project.legacy_id else None)
+            baseline=_snapshot(project) if project.approved or project.legacy_id else None)
         if errors:
             raise tk.ValidationError(errors)
         payload.update(normalized)
@@ -156,21 +160,26 @@ def c4w_project_update(context, data_dict):
             revision.submitted_at = db._utcnow()
         if not project.approved:
             project.name = payload.get('name') or project.name
+        if submitting:
+            _notify_submission(project, revision)
         Session.commit()
     except Exception:
         Session.rollback()
         for cleanup in cleanups:
             cleanup()
         raise
-    if submitting:
-        _notify_submission(project, revision)
     return _dict(project, revision)
 
 
 def _notify_submission(project, revision):
     from ckanext.c4w.logic import mail, helpers
+    import ckan.model as model
+    author = model.User.get(revision.submitted_by)
+    name = db.load_extras(revision.payload).get('name') or project.name
+    url = helpers.c4w_url('project_review', project_id=project.id, qualified=True)
     sent = mail.notify_moderators(tk._('Citizens4Water: project submitted for review'),
-        helpers.c4w_url('project_review', project_id=project.id, qualified=True))
+        '%s\n%s\n%s' % (name, author.fullname or author.name, url),
+        'project:%s:%s' % (project.id, revision.version))
     revision.notification_status = 'sent' if sent else 'failed'
     Session.commit()
 
@@ -181,7 +190,7 @@ def c4w_project_completeness(context, data_dict):
     project = _project(context, data_dict.get('id'))
     revision = _revision(project)
     payload = db.load_extras(revision.payload) if revision else _snapshot(project)
-    _, errors = fields.validate(payload, complete=True, context=context, baseline=_snapshot(project) if project.legacy_id else None)
+    _, errors = fields.validate(payload, complete=True, context=context, baseline=_snapshot(project) if project.approved or project.legacy_id else None)
     return dict(complete=not errors, errors=errors)
 
 
@@ -189,14 +198,16 @@ def c4w_project_submit(context, data_dict):
     tk.check_access('c4w_project_submit', context, data_dict)
     project = _project(context, data_dict.get('id'))
     revision = _editable_revision(project, context, data_dict)
-    _, errors = fields.validate(db.load_extras(revision.payload), complete=True, context=context, baseline=_snapshot(project) if project.legacy_id else None)
+    if revision.status == 'pending':
+        return _dict(project, revision)
+    _, errors = fields.validate(db.load_extras(revision.payload), complete=True, context=context, baseline=_snapshot(project) if project.approved or project.legacy_id else None)
     if errors:
         raise tk.ValidationError(errors)
     _touch(revision, 'pending')
     revision.submitted_at = db._utcnow()
     revision.submitted_by = context['auth_user_obj'].id
-    Session.commit()
     _notify_submission(project, revision)
+    Session.commit()
     return _dict(project, revision)
 
 
@@ -246,7 +257,17 @@ def _publish(project, payload, changed=None):
     project.search_text = html_to_text(' '.join(str(payload.get(k) or '') for k in ('name', 'description', 'aim', 'keywords')))
     project.approved = True
     project.moderated = True
+    if changed is not None and 'status' in changed:
+        extras.pop('status_unverified', None)
+        project.extras = db.dump_extras(extras)
     project.modified = db._utcnow()
+    from ckanext.c4w.logic.project_score import refresh
+    if changed is None or changed.intersection({
+            'description', 'aim', 'country', 'geographic_extent', 'geom_geojson', 'locality', 'status',
+            'topic', 'water_type', 'water_data_type', 'how_to_participate', 'url', 'data_url',
+            'image1_url', 'image2_url', 'image3_url', 'project_license', 'project_license_source',
+            'data_license', 'data_license_source'}):
+        refresh(project)
 
 
 def c4w_project_review(context, data_dict):
@@ -268,11 +289,14 @@ def c4w_project_review(context, data_dict):
         raise tk.ValidationError({'note': [tk._('Explain which changes are needed.')]})
     if decision == 'approve':
         payload = db.load_extras(revision.payload)
-        validated, errors = fields.validate(payload, complete=True, context=context, baseline=_snapshot(project) if project.legacy_id else None)
+        validated, errors = fields.validate(payload, complete=True, context=context, baseline=_snapshot(project) if project.approved or project.legacy_id else None)
         if errors:
             raise tk.ValidationError(errors)
         payload.update(validated)
-        _publish(project, payload)
+        previous = _snapshot(project)
+        from ckanext.c4w.logic import legacy
+        changed = {key for key in payload if not legacy.same(payload[key], previous.get(key))} if project.approved else None
+        _publish(project, payload, changed=changed)
     _touch(revision, 'approved' if decision == 'approve' else decision)
     revision.reviewed_at = db._utcnow()
     revision.reviewed_by = context['auth_user_obj'].id

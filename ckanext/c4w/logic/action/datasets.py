@@ -717,10 +717,6 @@ def c4w_dataset_submit(context, data_dict):
     row.wizard_step = 6
     _touch(row)
     Session.add(row)
-    Session.commit()
-    status = row.processing_status
-    if status in (u'uploaded', u'mapped', u'failed', u'draft'):
-        status = jobs.dispatch(row.id)
     if notify:
         try:
             from ckanext.c4w.logic import helpers
@@ -729,9 +725,13 @@ def c4w_dataset_submit(context, data_dict):
             url = u''
         sent = mail.notify_moderators(
             tk._(u'[Citizens4Water] Dataset submitted: %s') % row.title,
-            u'%s\n\n%s' % (row.title, url))
+            u'%s\n%s\n%s' % (row.title, context['auth_user_obj'].name, url),
+            'dataset:%s:%s' % (row.id, rev.version))
         rev.notification_status = 'sent' if sent else 'failed'
-        Session.commit()
+    Session.commit()
+    status = row.processing_status
+    if status in (u'uploaded', u'mapped', u'failed', u'draft'):
+        status = jobs.dispatch(row.id)
     row = _get(row.id)
     return _dictize(row, context)
 

@@ -1,15 +1,16 @@
 {% import 'c4w/macros/form.html' as form with context %}
           {% for f in fields %}
             {% set value = data.get(f.name) %}
+            {% set required = f.required and (not partial or (f.name == 'name') or value) %}
             <div {% if f.when %}data-conditional="{{ f.when }}"{% endif %}>
             {% if f.kind in ['rich', 'news'] %}
-              <div data-rich-editor data-limit="{{ 100000 if f.kind == 'news' else 15000 }}">{{ form.textarea(f.name, _(f.label), value, errors, required=f.required, rows=7) }}</div>
+              <div data-rich-editor data-limit="{{ 100000 if f.kind == 'news' else 15000 }}">{{ form.textarea(f.name, _(f.label), value, errors, required=required, rows=7) }}</div>
             {% elif f.kind == 'textarea' %}
               {{ form.textarea(f.name, _(f.label), value, errors, maxlength=5000) }}
             {% elif f.kind == 'bool' %}
               {{ form.checkbox(f.name, _(f.label), value, errors) }}
             {% elif f.kind == 'select' %}
-              {{ form.select(f.name, _(f.label), h.c4w_editor_options(f, value), value, errors, required=f.required, empty_label=_('Choose…')) }}
+              {{ form.select(f.name, _(f.label), h.c4w_editor_options(f, value), value, errors, required=required, empty_label=_('Choose…')) }}
             {% elif f.kind == 'multi' %}
               {{ form.checkboxes(f.name, _(f.label), h.c4w_editor_options(f, value), value, errors) }}
             {% elif f.kind in ['countries', 'languages'] %}
@@ -58,7 +59,7 @@
                 <noscript>{{ form.checkbox('remove_' ~ f.name, _('Delete image when saving'), false) }}</noscript>
               </div>
             {% else %}
-              {{ form.input(f.name, _(f.label), value, errors, type=(f.kind if f.kind in ['url', 'email', 'date', 'time', 'number'] else 'text'), required=f.required) }}
+              {{ form.input(f.name, _(f.label), value, errors, type=(f.kind if f.kind in ['url', 'email', 'date', 'time', 'number'] else 'text'), required=required) }}
             {% endif %}
             </div>
           {% endfor %}

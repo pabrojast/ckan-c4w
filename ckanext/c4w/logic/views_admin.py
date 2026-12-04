@@ -20,7 +20,7 @@ def admin_moderation():
     except Exception:
         managers = []
     return tk.render('c4w/admin.html', extra_vars={
-        'notification_warning': not mail.moderation_recipients(),
+        'notification_warning': not mail.claim_reviewers(),
         'sections': tk.get_action('c4w_admin_summary')({}, {})['sections'],
         'groups': listing.get('groups') or [],
         'managers': managers or [],

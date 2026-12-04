@@ -12,6 +12,10 @@
     </header>
 
     <p>{{ _('Track new submissions and changes to existing content across the portal. Drafts are only sent to Moderation when you submit them.') }}</p>
+    {% if project_requests %}
+    <section class="c4w-queue"><h2>{{ _('Requests to manage projects') }}</h2>
+    <ul>{% for req in project_requests %}<li><a href="{{ h.c4w_url('claim_draft', claim_id=req.id) }}">{{ req.name }}</a> · {{ _(req.status|capitalize) }}</li>{% endfor %}</ul></section>
+    {% endif %}
     {% if groups %}
       {% for group in groups %}
         <section class="c4w-queue">

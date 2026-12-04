@@ -13,7 +13,8 @@
       <a href="{{ h.c4w_url('project_detail', slug=project.slug) }}">{{ project.name }}</a>
     </{{ heading_tag | default('h2') }}>
     <p class="c4w-card__meta">
-      {% if project.status %}
+      <span>{{ _('Profile completeness') }} · {{ project.completeness_score }}/100</span>
+      {% if project.status_unverified %}<span>{{ _('Status to confirm') }}</span>{% elif project.status %}
         <span class="c4w-card__status">{{ h.c4w_term_label('status', project.status) }}</span>
       {% endif %}
       {% set countries = h.c4w_terms(project, 'country') %}

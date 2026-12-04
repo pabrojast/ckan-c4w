@@ -7,29 +7,13 @@
   <div class="c4w-page c4w-auth c4w-auth--wide" id="c4w-main">
     <img class="c4w-auth__logo" src="{{ h.url_for_static('/c4w/img/Citizens4Water_Vertical.svg') }}" alt="" width="96" height="127">
     <h1>{{ _('Join Citizens4Water') }}</h1>
-    <p class="c4w-auth__lede">
-      {% trans %}One account works across IHP-WINS. Choose how you take part.{% endtrans %}
-    </p>
-    {% if user %}
-      <p class="c4w-note">{{ _('You are already signed in.') }} <a href="{{ came_from }}">{{ _('Continue your contribution') }}</a></p>
-    {% endif %}
+    <p class="c4w-auth__lede">{{ _('One account for IHP-WINS, Citizens4Water and the Toolbox.') }}</p>
+    {% if user %}<a class="c4w-btn" href="{{ came_from }}">{{ _('Continue') }}</a>{% else %}
+    <p class="c4w-field__hint">{{ _('Step 1 of 3 · IHP-WINS account') }}</p>
+    <h2>{{ _('Do you have an IHP-WINS account?') }}</h2>
     <div class="c4w-choice-grid">
-      <a class="c4w-choice" href="{{ h.c4w_url('register_citizen', came_from=came_from) }}">
-        <span class="c4w-choice__icon">{{ ui.icon('user') }}</span>
-        <h2>{{ _('Citizen scientist') }}</h2>
-        <p>{% trans %}You want to propose a project, share water data, news or events. Confirm your email to start contributing.{% endtrans %}</p>
-        <span class="c4w-btn">{{ _('Register as a citizen scientist') }}</span>
-      </a>
-      <a class="c4w-choice" href="{{ h.c4w_url('register_manager', came_from=came_from) }}">
-        <span class="c4w-choice__icon">{{ ui.icon('building') }}</span>
-        <h2>{{ _('Project manager') }}</h2>
-        <p>{% trans %}You represent an organisation. Confirm your email to start contributing; the team reviews organisation permissions separately.{% endtrans %}</p>
-        <span class="c4w-btn c4w-btn--quiet">{{ _('Register as a project manager') }}</span>
-      </a>
-    </div>
-    <p class="c4w-auth__links">
-      <a href="{{ h.c4w_login_url(came_from) }}">{{ _('Already have an account? Sign in') }}</a>
-      <a href="{{ h.c4w_url('verify_resend') }}">{{ _('Resend the confirmation e-mail') }}</a>
-    </p>
+      <a class="c4w-choice" href="{{ h.c4w_login_url(came_from) }}"><h3>{{ _('I have an IHP-WINS account') }}</h3><p>{{ _('Your account already works here.') }}</p><span class="c4w-btn">{{ _('Log in') }}</span></a>
+      <a class="c4w-choice" href="{{ h.c4w_url('register_citizen', came_from=came_from) }}"><h3>{{ _("I’m new here") }}</h3><p>{{ _('Register to take part in Citizens4Water.') }}</p><span class="c4w-btn">{{ _('Create my account') }}</span></a>
+    </div>{% endif %}
   </div>
 {% endblock %}

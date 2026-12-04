@@ -23,7 +23,7 @@ import re
 import ckan.plugins.toolkit as tk
 
 from ckanext.c4w import db
-from ckanext.c4w.logic.action import _common
+from ckanext.c4w.logic.action import _common, claim_drafts
 
 log = logging.getLogger(__name__)
 
@@ -137,6 +137,7 @@ def c4w_project_claim_create(context, data_dict):
     db.ensure_mappers()
     user = _user(context)
     project = _project(data_dict.get('project') or data_dict.get('id'))
+    db.Session.query(db.C4wProject.id).filter_by(id=project.id).with_for_update().one()
     if _common.can_edit('project', project, context):
         raise tk.ValidationError({'project': [tk._(
             u'You can already edit this project.')]})
@@ -161,6 +162,7 @@ def c4w_project_claim_create(context, data_dict):
                 u'Enter a web address starting with http:// or https://')]})
 
     claim = db.C4wProjectClaim(
+        working_copy=db.dump_extras(claim_drafts.initial(project)),
         project_id=project.id, user_id=user.id, status=u'pending',
         role_in_project=_text(data_dict, 'role_in_project', 200),
         organisation=_text(data_dict, 'organisation', 300),
@@ -168,12 +170,13 @@ def c4w_project_claim_create(context, data_dict):
         created=_now(), history=u'[]')
     _history(claim, user.id, u'requested')
     db.Session.add(claim)
-    db.Session.commit()
+    db.Session.flush()
     log.info('C4W project claim requested: project=%s user=%s',
              project.id, user.id)
 
     from ckanext.c4w.logic import mail
     mail.notify_claim_reviewers(project, user, claim)
+    db.Session.commit()
     return claim_dict(claim, project=project, user=user)
 
 
@@ -344,12 +347,14 @@ def get_actions():
     return {fn.__name__: fn for fn in (
         c4w_project_claim_create, c4w_project_claim_list,
         c4w_project_claim_pending_count, c4w_project_claim_mine,
-        c4w_project_claim_decide)}
+        c4w_project_claim_decide, claim_drafts.c4w_claim_draft_show, claim_drafts.c4w_claim_draft_update)}
 
 
 def get_auth_functions():
     return {
         'c4w_project_claim_create': _signed_in,
+        'c4w_claim_draft_show': _signed_in,
+        'c4w_claim_draft_update': _signed_in,
         'c4w_project_claim_mine': _mine,
         'c4w_project_claim_list': _reviewer,
         'c4w_project_claim_pending_count': _reviewer,

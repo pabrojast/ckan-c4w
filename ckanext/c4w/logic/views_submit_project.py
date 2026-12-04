@@ -52,7 +52,7 @@ def _render(step, draft=None, data=None, errors=None, review=False):
 def start():
     _, bounced = require_user()
     if bounced is not None:
-        return bounced
+        return redirect(helpers.c4w_register_url(helpers.c4w_url('submit_project_start')))
     if request.method == 'GET':
         return _render(1)
     data = forms.parse_form_data(request.form, files=request.files, multi=project_fields.MULTI)

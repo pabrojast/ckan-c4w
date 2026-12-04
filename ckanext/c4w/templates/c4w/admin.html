@@ -6,7 +6,7 @@
   <div class="c4w-page" id="c4w-main">
     <header class="c4w-pagehead"><h1>{{ _('Moderation') }}</h1><a href="{{ h.c4w_url('admin_index') }}">{{ _('Content administration') }}</a></header>
     <p>{{ _('Review new contributions and changes to published content. Drafts stay in My submissions until their author sends them for review.') }}</p>
-    {% if notification_warning %}<p class="c4w-note">{{ _('No active C4W administrator has an email address configured for notifications. Requests remain available here.') }}{% if h.c4w_is_sysadmin() %} <a href="{{ h.c4w_url('admin_users') }}">{{ _('Add administrators') }}</a>{% endif %}</p>{% endif %}
+    {% if notification_warning %}<p class="c4w-note">{{ _('There are no eligible review email recipients. Requests remain available here.') }}{% if h.c4w_is_sysadmin() %} <a href="{{ h.c4w_url('admin_users') }}">{{ _('Add administrators') }}</a>{% endif %}</p>{% endif %}
     {% if project_requests %}
       <section class="c4w-queue">
         <h2>{{ _('Project proposals') }} <span class="c4w-directory__count">{{ project_requests | length }}</span></h2>
@@ -46,7 +46,7 @@
               <tr>
                 <td>
                   <strong>{{ req.fullname or req.name }}</strong><br>
-                  <span class="c4w-files__meta">{{ req.email }}{% if req.job_title %} · {{ req.job_title }}{% endif %}{% if req.country %} · {{ h.c4w_country_name(req.country) }}{% endif %}</span>
+                  <span class="c4w-files__meta">{{ req.email }}{% if req.job_title %} · {{ req.job_title }}{% if req.requested_org_role %} · {{ _(req.requested_org_role|capitalize) }}{% endif %}{% endif %}{% if req.country %} · {{ h.c4w_country_name(req.country) }}{% endif %}</span>
                 </td>
                 <td>
                   {% if req.org_choice == 'new' %}

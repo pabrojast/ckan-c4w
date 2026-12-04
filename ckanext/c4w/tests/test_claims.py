@@ -143,3 +143,60 @@ def test_two_people_can_be_approved_for_one_project(env):
     assert db.load_extras(env.project.extras)['claimed_by'] == ['editor', 'other']
     assert db.Session.query(db.C4wRelation).filter_by(
         subject_id=env.project.id, predicate='editor').count() == 2
+
+
+def test_private_copies_and_transfer_with_concurrent_published_edit(env):
+    from ckanext.c4w.logic.action import claim_drafts as drafts
+    first, second = request(env), request(env, 'other')
+    owner, other = env.context['owner'], env.context['other']
+    args = dict(id=first['id'], version=0, aim='Private objective')
+    with pytest.raises(tk.ObjectNotFound):
+        drafts.c4w_claim_draft_show(other, args)
+    saved = drafts.c4w_claim_draft_update(owner, args)
+    assert drafts.c4w_claim_draft_show(other, second)['data']['aim'] == ''
+    assert env.project.aim is None
+    with pytest.raises(tk.ValidationError):
+        drafts.c4w_claim_draft_update(owner, args)
+    args.update(version=saved['version'], action='transfer')
+    with pytest.raises(tk.NotAuthorized):
+        drafts.c4w_claim_draft_update(owner, args)
+    claims.c4w_project_claim_decide(env.context['admin'], dict(id=first['id'], decision='approve'))
+    env.project.aim = 'New public objective'
+    db.Session.commit()
+    current = drafts.c4w_claim_draft_show(owner, args)
+    assert current['conflicts'] == {'aim': 'New public objective'}
+    with pytest.raises(tk.ValidationError):
+        drafts.c4w_claim_draft_update(owner, args)
+    assert drafts.c4w_claim_draft_update(owner, dict(args, token=current['token'], resolve_aim='mine'))['transferred']
+    assert env.project.aim == 'New public objective'
+    assert db.load_extras(db.Session.query(db.C4wProjectRevision).one().payload)['aim'] == 'Private objective'
+
+
+def test_only_retry_failed_review_email(env, monkeypatch):
+    from ckanext.c4w.logic import mail
+    addresses = [('One', 'one@example.org'), ('Two', 'two@example.org')]
+    monkeypatch.setattr(mail, 'claim_reviewers', lambda: addresses)
+    attempts = []
+    def send(name, address, subject, body):
+        attempts.append(address)
+        return address != addresses[1][1] or attempts.count(address) == 2
+    monkeypatch.setattr(mail, '_send', send)
+    db.Session.add(db.C4wReviewMail(event_key='claim:sample', subject='Request', body='Review link'))
+    db.Session.commit()
+    assert not mail.deliver_event('claim:sample')
+    assert mail.retry_review_mail() == (1, 1)
+    assert mail.retry_review_mail() == (0, 0)
+    assert attempts == [addresses[0][1], addresses[1][1], addresses[1][1]]
+
+
+def test_legacy_visible_text_and_public_score(env):
+    from ckanext.c4w.logic import project_fields, project_score
+    text = '<p>' + '<strong>💧</strong>' * 3000 + '</p>'
+    assert not project_fields.validate({'aim': text}, field_specs=[project_fields.FIELDS['aim']])[1]
+    _, errors = project_fields.validate({'aim': 'a' * 15002}, field_specs=[project_fields.FIELDS['aim']])
+    assert '2 characters over' in errors['aim'][0]
+    profile = dict(description='Stream study', aim='Stream study', status='active', status_unverified=True,
+                   locality='Not specified', data_license='CC0', terms={'topic': ['water']})
+    assert sum(project_score.criteria(profile).values()) == 1
+    profile.update(aim='Map the tributaries', data_license_source='https://example.org/licence', terms={'country': ['cl']})
+    assert sum(project_score.criteria(profile).values()) == 4

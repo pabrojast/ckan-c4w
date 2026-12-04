@@ -22,7 +22,7 @@
     {{ h.csrf_input() }}<input type="hidden" name="version" value="{{ version }}">
     {% for group in groups %}
     <details class="c4w-editor-section" open><summary>{{ _(group.title) }}</summary>
-      {% snippet 'c4w/snippets/editor_fields.html', fields=group.fields, data=data, errors=errors, image_limit=image_limit, map_style=map_style %}
+      {% snippet 'c4w/snippets/editor_fields.html', fields=group.fields, data=data, errors=errors, image_limit=image_limit, map_style=map_style, partial=(item.entity_type == 'project' and item.published) %}
     </details>
     {% endfor %}
     <div class="c4w-form__actions"><button class="c4w-btn" type="submit">{{ _('Save changes') }}</button><a class="c4w-btn c4w-btn--quiet" href="{{ h.c4w_url('admin_inventory', section=section) }}">{{ _('Cancel') }}</a></div>

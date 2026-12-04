@@ -90,7 +90,7 @@ def c4w_admin_entity_edit_show(context, data_dict):
 
 
 def _validate(entity, row, payload, context):
-    baseline = snapshot(entity, row) if getattr(row, 'legacy_id', None) else None
+    baseline = snapshot(entity, row) if getattr(row, 'legacy_id', None) or (entity == 'project' and row.approved) else None
     values, errors = project_fields.validate(payload, complete=True, context=context,
         baseline=baseline, field_specs=admin_fields.fields(entity))
     if entity == 'dataset':

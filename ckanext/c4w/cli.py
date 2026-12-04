@@ -491,3 +491,33 @@ def content_admin(username, grant, actor, apply):
             {'id': user.id, 'operation': 'grant' if grant else 'revoke'})
     click.echo('%s C4W content admin %s: %s' % ('Applied' if apply else 'Preview',
                                                'grant' if grant else 'revocation', user.name))
+
+@c4w.command('recalculate-project-scores')
+def recalculate_project_scores():
+    """Rebuild the stored public-profile ranking, including existing projects."""
+    from ckanext.c4w import db
+    from ckanext.c4w.logic.project_score import refresh
+    db.ensure_mappers()
+    projects = db.Session.query(db.C4wProject).order_by(db.C4wProject.id).all()
+    for project in projects:
+        refresh(project)
+    db.Session.commit()
+    click.echo('Scored %d projects.' % len(projects))
+
+
+@c4w.command('retry-review-mail')
+def retry_review_mail():
+    """Retry outstanding moderation notices, keeping successful receipts."""
+    from ckanext.c4w.logic import mail
+    delivered, total = mail.retry_review_mail()
+    click.echo('%d of %d notices complete.' % (delivered, total))
+
+
+@c4w.command('enrich-projects')
+@click.argument('catalogue', type=click.File('r'))
+@click.option('--apply', is_flag=True, help='Commit the reviewed field updates.')
+def enrich_projects(catalogue, apply):
+    """Preview or apply a dated, source-verified catalogue manifest."""
+    import json
+    from ckanext.c4w.migrate.enrichment import enrich
+    click.echo(json.dumps(enrich(json.load(catalogue), apply), ensure_ascii=False))

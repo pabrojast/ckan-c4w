@@ -20,6 +20,14 @@ STEPS = (
         field('aim', 'Objectives', 'rich', True),
         field('cs_aspects', 'Citizen science aspects', 'rich'),
         field('keywords', 'Keywords (separated by commas)', 'terms', True),
+        field('project_license', 'Project materials licence', 'text'),
+        field('project_license_scope', 'Project materials material or dataset covered', 'text'),
+        field('project_license_source', 'Project materials licence source', 'url'),
+        field('project_license_checked', 'Project materials licence verification date', 'date'),
+        field('data_license', 'Data licence', 'text'),
+        field('data_license_scope', 'Data material or dataset covered', 'text'),
+        field('data_license_source', 'Data licence source', 'url'),
+        field('data_license_checked', 'Data licence verification date', 'date'),
         field('data_url', 'Dataset repository (optional)', 'url'),
     ]),
     dict(step=2, title='Classification', fields=[
@@ -134,7 +142,7 @@ def validate(values, step=None, complete=False, context=None, baseline=None, fie
     """Allow incomplete drafts; validate all supplied values and final required fields."""
     import ckan.plugins.toolkit as tk
     from ckanext.c4w.logic.sanitize import sanitize_html
-    from ckanext.c4w.text import is_blank_html, html_to_text
+    from ckanext.c4w.text import is_blank_html, visible_length
     from ckanext.c4w.logic import legacy
     from ckanext.c4w.logic.validators import existing
     fields = field_specs if field_specs is not None else (STEPS[step - 1]['fields'] if step else FIELDS.values())
@@ -231,17 +239,20 @@ def validate(values, step=None, complete=False, context=None, baseline=None, fie
                 from ckanext.c4w.logic.sanitize import sanitize_rich_html
                 value = (sanitize_rich_html if kind == 'news' else sanitize_html)(str(value))
                 limit = 100000 if kind == 'news' else 15000
-                if len(html_to_text(value)) > limit and not (baseline is not None and legacy.same(value, sanitize_html(str(baseline.get(name) or '')))):
-                    raise ValueError('Text is too long (maximum %s characters).' % format(limit, ','))
+                length = visible_length(value)
+                if length > limit and not (baseline is not None and legacy.same(value, sanitize_html(str(baseline.get(name) or '')))):
+                    raise ValueError('%s: %s characters over the %s-character limit.' % (f['label'], format(length - limit, ','), format(limit, ',')))
                 if is_blank_html(value):
                     value = ''
             elif kind == 'textarea':
                 value = str(value).strip()
                 if len(value) > 5000:
-                    raise ValueError('Text is too long (maximum 5,000 characters).')
+                    raise ValueError('%s: %s characters over the 5,000-character limit.' % (f['label'], len(value) - 5000))
             else:
                 limit = 5000 if kind == 'textarea' else (200 if name == 'name' else 1000)
-                value = checks.clean_text(value, max_length=limit)
+                value = checks.clean_text(value)
+                if len(value) > limit:
+                    raise ValueError('%s: %d characters over the %d-character limit.' % (f['label'], len(value) - limit, limit))
             if complete and f['required'] and not value and not (baseline is not None and legacy.same(values.get(name), baseline.get(name))):
                 raise ValueError('This field is required.')
             out[name] = value

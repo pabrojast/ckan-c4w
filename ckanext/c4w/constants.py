@@ -315,6 +315,12 @@ COMMUNITY_IMPACT_TYPES = (
 # The admins added it through the Django admin after the fixture was written.
 # Dropping it would silently retype three organisations on import.
 ORG_TYPES = (
+    ('unesco-category-2-centre', 'UNESCO Category 2 Centre'),
+    ('unesco-chair', 'UNESCO Chair'),
+    ('ihp-national-committee', 'IHP National Committee'),
+    ('unesco-field-office', 'UNESCO Field Office'),
+    ('unesco-biosphere-reserve', 'UNESCO Biosphere Reserve'),
+    ('other', 'Other'),
     ('governmental', 'Governmental'),
     ('non-governmental', 'Non-governmental'),
     ('academic', 'Academic'),
@@ -725,6 +731,7 @@ PROJECT_IMAGE_BOXES = {
 # number but the like button is not implemented, so ordering by a frozen
 # column would present a ranking that can never change.
 PROJECT_ORDERINGS = (
+    ('completeness', 'Most complete profiles'),
     ('modified', 'Most Recent Updated'),
     ('accesses', 'Total Accesses'),
     ('name', 'A-Z'),

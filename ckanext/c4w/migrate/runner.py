@@ -131,6 +131,12 @@ class Runner(object):
             self._import_project_countries(reader)
 
         self._import_media(reader)
+        if self._wanted('project'):
+            from ckanext.c4w import db
+            from ckanext.c4w.logic.project_score import refresh
+            for project in db.Session.query(db.C4wProject).filter(db.C4wProject.legacy_id.isnot(None)):
+                refresh(project)
+            self._commit()
 
         self.report['unresolved_users'] = resolver.report()
         return self.report

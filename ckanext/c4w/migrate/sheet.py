@@ -779,6 +779,8 @@ class SheetImporter(object):
             labels = self._write_terms(obj, mapped['terms'])
             self._write_search_text(obj, mapped, labels)
             image = self._write_image(obj, mapped.get('image'))
+            from ckanext.c4w.logic.project_score import refresh
+            refresh(obj)
             entry.update(action=action, slug=obj.slug, id=obj.id,
                          image=image, terms=sorted(mapped['terms']))
             self.report.append(entry)

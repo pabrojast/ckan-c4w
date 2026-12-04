@@ -45,6 +45,7 @@ def _spec():
             'community_impact_type',
         ),
         orderings={
+            'completeness': lambda m: [m.completeness_score.desc(), m.name.asc(), m.id.asc()],
             'modified': lambda m: [m.modified.desc().nullslast(),
                                    m.name.asc()],
             'created': lambda m: [m.created.desc().nullslast(), m.name.asc()],
@@ -55,7 +56,7 @@ def _spec():
             'featured': lambda m: [m.featured.desc(),
                                    m.modified.desc().nullslast()],
         },
-        default_order='modified',
+        default_order='completeness',
         page_size=constants.PAGE_SIZE,
         # Stored GeoJSON is served by /project/<slug>/geojson and must never be
         # loaded for a page of cards.
@@ -156,6 +157,8 @@ def c4w_project_show(context, data_dict):
     out['can_edit'] = _common.can_edit('project', project, context)
     if out['can_edit']:
         from ckanext.c4w.logic.action import gaps
+        from ckanext.c4w.logic.project_score import criteria
+        out['score_missing'] = [label for label, present in criteria(out).items() if not present]
         out['missing'] = [gaps.LABELS[key] for key in gaps.open_gaps(project)]
     from ckan.model.meta import Session
     related = Session.query(db.C4wDataset).filter_by(project_id=project.id).order_by(db.C4wDataset.modified.desc()).all()

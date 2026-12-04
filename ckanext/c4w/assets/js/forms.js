@@ -87,13 +87,26 @@
     });
     const register = document.getElementById('c4w-register-form');
     if (register) {
+      const affiliation = register.querySelector('[name=request_organisation]');
+      const organisationFields = register.querySelector('[data-registration-org]');
+      if (affiliation && organisationFields) {
+        const toggle = () => { organisationFields.hidden = organisationFields.disabled = !affiliation.checked; };
+        affiliation.addEventListener('change', toggle);
+        toggle();
+      }
       const radios = Array.from(register.querySelectorAll('[name=org_choice]'));
       function organisationMode() {
         const selected = radios.find(r => r.checked);
+        const role = register.querySelector('[name=requested_org_role]');
+        if (role && selected) {
+          const newOrg = selected.value === 'new';
+          role.querySelector('[value=member]').disabled = newOrg;
+          if (newOrg) role.value = 'admin';
+        }
         ['existing', 'new'].forEach(mode => {
           const group = register.querySelector('[data-org-' + mode + ']');
           if (!group) return;
-          group.hidden = selected.value !== mode;
+          group.hidden = !selected || selected.value !== mode;
           group.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = group.hidden; });
         });
       }
@@ -203,7 +216,17 @@
       cancel.addEventListener('click', () => dialog.close()); toolbar.append(linkButton);
       const counter = document.createElement('p'); counter.className = 'c4w-field__hint';
       const limit = Number(root.dataset.limit || 15000);
-      const count = () => { counter.textContent = `${editor.textContent.length.toLocaleString()} / ${limit.toLocaleString()} ` + t('characters'); };
+      const count = () => {
+        const copy = editor.cloneNode(true);
+        copy.querySelectorAll('br,p,div,li,h2,h3,h4,tr,td,th,blockquote').forEach(node => {
+          node.before(' '); node.after(' ');
+        });
+        const visible = copy.textContent.replace(/[\u200b\u200c\u200d\ufeff]/g, '').trim().replace(/\s+/gu, ' ');
+        const size = Array.from(visible).length;
+        counter.textContent = size.toLocaleString() + ' / ' + limit.toLocaleString() + ' ' + t('characters');
+        if (size > limit) counter.textContent += ' · ' + (size - limit).toLocaleString() + ' ' + t('over the limit');
+        counter.classList.toggle('c4w-field__error', size > limit);
+      };
       editor.addEventListener('input', count); count(); root.append(counter);
       textarea.hidden = true; textarea.after(toolbar, editor);
       editor.addEventListener('input', () => { textarea.value = editor.innerHTML; });

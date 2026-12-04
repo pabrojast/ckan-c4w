@@ -12,7 +12,7 @@
 {% set counts = counts or {} %}
 {% set visible = options | selectattr('term', 'in', counts) | list %}
 {% if visible or h.c4w_facet_active(name, '') %}
-  <details class="c4w-facet" data-facet-group>
+  <details {% if name == 'country' %}id="country-filter"{% endif %} class="c4w-facet" data-facet-group>
     <summary class="c4w-facet__title">{{ ui.icon(icon or 'filter', 'c4w-icon--sm') }} <span>{{ title }}</span>
       {% set selected = h.c4w_facet_selected_count(name) %}{% if selected %}<span class="c4w-facet__count">{{ selected }} {{ _('selected') }}</span>{% endif %}
       {{ ui.icon('chevron-down', 'c4w-icon--sm c4w-facet__chevron') }}

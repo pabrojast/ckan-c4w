@@ -26,7 +26,7 @@ def index():
     featured = _safe('c4w_project_list', {
         'featured': u'true', 'page_size': 1, 'order': 'featured'})
     latest = _safe('c4w_project_list', {
-        'page_size': 6, 'order': 'modified'})
+        'page_size': 6, 'order': 'completeness'})
     posts = _safe('c4w_post_list', {'page_size': 3, 'order': 'created'})
     events = _safe('c4w_event_list', {'page_size': 3, 'order': 'start', 'period': 'upcoming'})
 

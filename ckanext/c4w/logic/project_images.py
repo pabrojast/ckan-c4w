@@ -11,8 +11,10 @@ from ckanext.c4w import constants
 from ckanext.c4w.logic import uploads
 
 
-def store_image(upload, field, options):
+def store_image(upload, field, options, *, organisation_logo=False):
     limit = int(tk.config.get('ckan.max_image_size') or 2)
+    if organisation_logo:
+        limit = min(limit, 2)
     try:
         if upload is None:
             raise ValueError('Choose an image.')
@@ -22,8 +24,9 @@ def store_image(upload, field, options):
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
             with Image.open(BytesIO(raw)) as probe:
-                if probe.format not in ('PNG', 'JPEG', 'WEBP'):
-                    raise ValueError('Use a PNG, JPEG or WebP image.')
+                allowed = ('PNG', 'JPEG', 'GIF') if organisation_logo else ('PNG', 'JPEG', 'WEBP')
+                if probe.format not in allowed:
+                    raise ValueError('Use a PNG, JPEG or GIF logo.' if organisation_logo else 'Use a PNG, JPEG or WebP image.')
                 probe.verify()
             with Image.open(BytesIO(raw)) as source:
                 rgba = ImageOps.exif_transpose(source).convert('RGBA')

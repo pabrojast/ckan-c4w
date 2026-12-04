@@ -33,6 +33,8 @@ GAPS = (
     ('description', 'Description', ('description',)),
     ('aim', 'Objectives', ('aim',)),
     ('country', 'Country', ()),
+    ('project_license', 'Project materials licence', ()),
+    ('data_license', 'Data licence', ()),
 )
 GAP_KEYS = tuple(key for key, _label, _fields in GAPS)
 LABELS = {key: label for key, label, _fields in GAPS}
@@ -78,6 +80,8 @@ def missing(project, extras=None, placed=None):
         'description': _blank(project.description),
         'aim': _blank(project.aim),
         'country': not placed,
+        'project_license': not (extras.get('project_license') and extras.get('project_license_source')),
+        'data_license': not (extras.get('data_license') and extras.get('data_license_source')),
     }
     return [key for key in GAP_KEYS if found[key]]
 
@@ -270,6 +274,8 @@ def c4w_project_gap_fill(context, data_dict):
     project.extras = db.dump_extras(extras)
     # A person reviewed this row: the sheet import must not rewrite it.
     project.modified = db._utcnow()
+    from ckanext.c4w.logic.project_score import refresh
+    refresh(project)
     db.Session.commit()
     return dict(id=project.id, slug=project.slug, filled=filled,
                 missing=missing(project, extras), dismissed=dismissed,

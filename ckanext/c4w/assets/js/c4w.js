@@ -95,6 +95,10 @@
     var groups = Array.from(panel.querySelectorAll('[data-facet-group]'));
     if (!toggle || !groups.length) return;
     toggle.hidden = false;
+    if (location.hash === '#country-filter') {
+      var country = panel.querySelector('#country-filter');
+      if (country) { panel.open = true; country.open = true; }
+    }
     function sync() {
       var anyOpen = groups.some(function (group) { return group.open; });
       toggle.textContent = anyOpen ? toggle.dataset.collapse : toggle.dataset.expand;

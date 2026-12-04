@@ -1,0 +1,30 @@
+{% extends 'c4w/base.html' %}
+{% block subtitle %}{{ _('Project request') }} · {{ state.name }}{% endblock %}
+{% block c4w_content %}
+<main class="c4w-page c4w-auth c4w-auth--wide" id="c4w-main">
+  <a href="{{ h.c4w_url('account') }}">{{ _('My submissions') }}</a>
+  <h1>{{ state.name }}</h1>
+  <p>{{ _('Request to manage project') }} · <strong>{{ _(state.status|capitalize) }}</strong></p>
+  {% if state.status in ('rejected', 'cancelled') %}
+    <p>{{ state.reason or _('This request is closed.') }}</p>
+  {% elif state.transferred %}
+    <a class="c4w-btn" href="{{ h.c4w_url('submit_project_step', project_id=state.project_id, step=6) }}">{{ _('Continue project revision') }}</a>
+  {% else %}
+    <h2>{{ _('Prepare your project updates') }}</h2>
+    <p>{{ _('Save changes here while the team reviews your request. Once approved, you can review and submit them for publication.') }}</p>
+    {% snippet 'c4w/snippets/form_errors.html', errors=errors %}
+    <form class="c4w-form" method="post" novalidate>{{ h.csrf_input() }}
+      <input type="hidden" name="version" value="{{ state.version }}"><input type="hidden" name="token" value="{{ state.token }}">
+      {% for field in fields if field.name in state.conflicts %}
+        <fieldset><legend>{{ _(field.label) }} · {{ _('Changed since your request') }}</legend>
+        <p>{{ _('Current published value') }} · {{ state.conflicts[field.name]|striptags }}</p>
+        <label><input type="radio" name="resolve_{{ field.name }}" value="published">{{ _('Keep published value') }}</label>
+        <label><input type="radio" name="resolve_{{ field.name }}" value="mine">{{ _('Use my change') }}</label></fieldset>
+      {% endfor %}
+      {% snippet 'c4w/snippets/editor_fields.html', fields=fields, data=state.data, errors=errors, partial=true %}
+      <div class="c4w-form__actions"><button class="c4w-btn" name="action" value="save">{{ _('Save private draft') }}</button>
+      {% if state.status == 'approved' %}<button class="c4w-btn" name="action" value="transfer">{{ _('Continue to project review') }}</button>{% endif %}</div>
+    </form>
+  {% endif %}
+</main>
+{% endblock %}

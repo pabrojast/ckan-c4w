@@ -59,12 +59,22 @@ def register(kind):
     if retry:
         return _too_many(retry)
     data = forms.parse_form_data(request.form, multi=_MULTI)
+    data['full_registration'] = True
+    route_kind = kind
+    include_org = kind == 'manager' or data.pop('request_organisation', '') in ('on','true','1')
+    if include_org:
+        kind = 'manager'
+        data['organisation_logo'] = request.files.get('organisation_logo')
+    else:
+        for key in ('org_choice', 'org_type', 'ckan_org_id', 'org_name_requested', 'org_url',
+                    'org_description', 'org_country', 'job_title', 'requested_org_role', 'responsibilities'):
+            data.pop(key, None)
     action = ('c4w_register_manager' if kind == 'manager'
               else 'c4w_register_citizen')
     try:
         result = tk.get_action(action)({}, data)
     except tk.ValidationError as exc:
-        return _render(kind, forms.echo_values(data), exc.error_dict)
+        return _render(route_kind, dict(forms.echo_values(data), request_organisation=include_org), exc.error_dict)
     except tk.NotAuthorized:
         return _render(kind, forms.echo_values(data),
                        {'message': [tk._('Registration is closed.')]})

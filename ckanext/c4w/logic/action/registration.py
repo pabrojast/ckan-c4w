@@ -149,6 +149,8 @@ def _profile_dict(profile, user=None):
         'org_type': profile.org_type,
         'org_url': profile.org_url,
         'job_title': profile.job_title,
+        'requested_org_role': db.load_extras(profile.registration_details).get('requested_org_role'),
+        'org_description': db.load_extras(profile.registration_details).get('org_description'),
         'c4w_organisation_id': profile.c4w_organisation_id,
         'manager_decision': profile.manager_decision,
         'manager_reviewed_at': profile.manager_reviewed_at.isoformat()
@@ -195,6 +197,47 @@ def _register(context, data_dict, profile_type):
         if missing:
             raise tk.ValidationError(missing)
         data_dict['fullname'] = ' '.join(names)
+    details = {}
+    logo = data_dict.pop('organisation_logo', None)
+    if data_dict.pop('full_registration', False):
+        from babel import Locale
+        details_errors = {}
+        date = str(data_dict.pop('date_of_birth', '')).strip()
+        try:
+            birth = datetime.date.fromisoformat(date)
+            today = datetime.date.today()
+            if birth > today:
+                raise ValueError()
+            details['date_of_birth'] = birth.isoformat()
+        except (TypeError, ValueError):
+            details_errors['date_of_birth'] = [tk._('Enter a valid date of birth in the past or today.')]
+        territories = Locale.parse('en').territories
+        code = str(data_dict.pop('nationality', '')).upper()
+        if len(code) != 2 or code not in territories:
+            details_errors['nationality'] = [tk._('Choose a nationality.')]
+        details['nationality'] = code
+        gender = data_dict.pop('gender', '')
+        if gender not in ('', 'prefer_not_to_say', 'female', 'male', 'other'):
+            details_errors['gender'] = [tk._('Choose one of the listed options.')]
+        details['gender'] = gender
+        if not (data_dict.get('username') or '').strip():
+            details_errors['username'] = [tk._('Enter a username.')]
+        if profile_type == 'manager':
+            for key in ('org_type', 'job_title', 'requested_org_role'):
+                if not data_dict.get(key):
+                    details_errors[key] = [tk._('This field is required.')]
+            role = data_dict.pop('requested_org_role', '')
+            if role not in ('member', 'admin'):
+                details_errors['requested_org_role'] = [tk._('Choose Member or Admin.')]
+            details['requested_org_role'] = 'admin' if data_dict.get('org_choice') == 'new' else role
+            if data_dict.get('org_choice') == 'new':
+                details['org_description'] = str(data_dict.pop('org_description', '') or '').strip()
+                country = str(data_dict.pop('org_country', '') or '').upper()
+                if country and (len(country) != 2 or country not in territories):
+                    details_errors['org_country'] = [tk._('Choose a country.')]
+                details['org_country'] = country
+        if details_errors:
+            raise tk.ValidationError(details_errors)
     data, errors = schemas.validate(data_dict, schema, context)
     if errors:
         raise tk.ValidationError(errors)
@@ -266,12 +309,23 @@ def _register(context, data_dict, profile_type):
         org_url=data.get('org_url') or None,
         job_title=data.get('job_title') or None,
     )
+    cleanup_logo = None
+    if logo and profile_type == 'manager' and data.get('org_choice') == 'new':
+        from ckanext.c4w.logic.project_images import store_image
+        try:
+            details['org_logo'], cleanup_logo = store_image(logo, 'image2', {}, organisation_logo=True)
+        except tk.ValidationError as exc:
+            Session.rollback()
+            raise tk.ValidationError({'organisation_logo': exc.error_dict.get('image2', [])})
+    profile.registration_details = db.dump_extras(details)
     Session.add(user_obj)
     Session.add(profile)
     try:
         Session.commit()
     except Exception:
         Session.rollback()
+        if cleanup_logo:
+            cleanup_logo()
         log.exception('ckanext-c4w: could not save the CKAN account and C4W profile')
         raise _generic()
 
@@ -338,17 +392,17 @@ def c4w_verify_email(context, data_dict):
         state = 'manager_pending'
     Session.add(profile)
     Session.add(user)
-    Session.commit()
 
     if state == 'manager_pending':
         try:
-            url = tk.h.url_for('c4w.admin_index', qualified=True)
+            url = tk.h.url_for('c4w.admin_moderation', qualified=True)
         except Exception:
             url = u''
         mail.notify_moderators(
             tk._(u'[Citizens4Water] Project manager request: %s')
             % (user.fullname or user.name),
-            u'%s <%s>\n%s' % (user.fullname or user.name, user.email, url))
+            u'%s <%s>\n%s' % (user.fullname or user.name, user.email, url), 'manager:' + user.id)
+    Session.commit()
     from ckanext.c4w.logic.access import contribution_next
     return {'state': state, 'profile_type': profile.profile_type,
             'name': user.name, 'came_from': contribution_next(profile.registration_next)}
@@ -476,6 +530,9 @@ def _c4w_organisation_for(ckan_org_id, title, profile, user):
         slug=db.unique_slug(db.C4wOrganisation, title),
         name=title,
         url=profile.org_url,
+        description=db.load_extras(profile.registration_details).get('org_description'),
+        country=db.load_extras(profile.registration_details).get('org_country'),
+        logo_url=db.load_extras(profile.registration_details).get('org_logo'),
         org_type=profile.org_type,
         approved=True,
         ckan_org_id=ckan_org_id,
@@ -521,6 +578,7 @@ def c4w_manager_approve(context, data_dict):
             {'email_verified': [tk._('The e-mail is not verified yet')]})
 
     site = _site_context()
+    details = db.load_extras(profile.registration_details)
     org_id = profile.ckan_org_id
     if profile.org_choice == u'new' or not org_id:
         title = (profile.org_name_requested or user.fullname
@@ -528,7 +586,8 @@ def c4w_manager_approve(context, data_dict):
         org = tk.get_action('organization_create')(dict(site), {
             'name': _unique_org_name(title),
             'title': title,
-            'description': u'',
+            'description': details.get('org_description') or u'',
+            'image_url': details.get('org_logo') or u'',
             'extras': [{'key': 'c4w_org_type',
                         'value': profile.org_type or u''}],
         })
@@ -538,7 +597,7 @@ def c4w_manager_approve(context, data_dict):
     else:
         org = tk.get_action('organization_show')(dict(site), {'id': org_id})
         org_title = org.get('title') or org.get('name')
-        capacity = u'editor'
+        capacity = details.get('requested_org_role') or u'editor'
     tk.get_action('organization_member_create')(dict(site), {
         'id': org_id, 'username': user.name, 'role': capacity})
 

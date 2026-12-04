@@ -182,6 +182,29 @@ def html_to_text(value):
     return normalise_text(text)
 
 
+def visible_length(value):
+    """Count Unicode code points in the visible, whitespace-normalized rich text."""
+    from html.parser import HTMLParser
+
+    class VisibleText(HTMLParser):
+        def handle_data(self, data):
+            chunks.append(data)
+
+        def handle_starttag(self, tag, attrs):
+            if tag in ('br', 'p', 'div', 'li', 'h2', 'h3', 'h4', 'tr', 'td', 'th', 'blockquote'):
+                chunks.append(' ')
+
+        def handle_endtag(self, tag):
+            self.handle_starttag(tag, ())
+
+    chunks = []
+    parser = VisibleText()
+    parser.feed(value or '')
+    parser.close()
+    text = ''.join(chunks).translate(dict.fromkeys(map(ord, _INVISIBLE)))
+    return len(' '.join(text.split()))
+
+
 def is_blank_html(value):
     """Whether an HTML value carries no readable content.
 

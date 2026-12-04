@@ -38,7 +38,8 @@
 {% block detail_title %}{{ project.name }}{% endblock %}
 
 {% block detail_meta %}
-  {% if project.status %}
+  <span class="c4w-badge">{{ _('Profile completeness') }} · {{ project.completeness_score }}/100</span>
+  {% if project.status_unverified %}<span>{{ _('Status to confirm') }}</span>{% elif project.status %}
     <span class="c4w-detail__status">{{ h.c4w_term_label('status', project.status) }}</span>
   {% endif %}
   {% if project.start_date %}
@@ -56,6 +57,7 @@
 {% endblock %}
 
 {% block detail_body %}
+  {% if project.can_edit and project.score_missing %}<p class="c4w-note">{{ _('To improve the completeness score') }} · {% for label in project.score_missing %}{{ _(label) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% if project.can_edit and project.missing %}
     <p class="c4w-note c4w-note--warn c4w-project-missing">
       <span>{{ _('This page is still missing:') }} {% for label in project.missing %}{{ _(label) }}{% if not loop.last %}, {% endif %}{% endfor %}.</span>
@@ -142,6 +144,14 @@
 {% endblock %}
 
 {% block detail_facts %}
+  {% for prefix, title in [('project', _('Project materials licence')), ('data', _('Data licence'))] %}
+    <div class="c4w-detail__facts-row"><dt>{{ title }}</dt><dd>
+      {{ project.get(prefix ~ '_license') or _('Not specified') }}
+      {% if project.get(prefix ~ '_license_scope') %} · {{ project[prefix ~ '_license_scope'] }}{% endif %}
+      {% if project.get(prefix ~ '_license_source') %} · <a href="{{ project[prefix ~ '_license_source'] }}" rel="noopener noreferrer">{{ _('Source') }}</a>{% endif %}
+      {% if project.get(prefix ~ '_license_checked') %} · {{ project[prefix ~ '_license_checked'] }}{% endif %}
+    </dd></div>
+  {% endfor %}
   {% if project.contributor %}<div class="c4w-detail__facts-row"><dt>{{ _('Contributor') }}</dt><dd>{{ project.contributor.name }}{% if project.contributor.affiliation %} · {{ project.contributor.affiliation }}{% endif %}</dd></div>{% endif %}
   {{ terms('country', _('Countries')) }}
   {{ terms('topic', _('Science topics')) }}
