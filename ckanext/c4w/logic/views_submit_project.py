@@ -1,5 +1,5 @@
 """HTML orchestration for project drafts, preview and moderation."""
-from flask import redirect, request, jsonify
+from flask import abort, jsonify, redirect, request
 import ckan.plugins.toolkit as tk
 
 from ckanext.c4w.logic import forms, helpers, project_fields
@@ -18,7 +18,7 @@ def _load(project_id):
     try:
         return tk.get_action('c4w_project_draft_show')({}, {'id': project_id})
     except tk.ObjectNotFound:
-        tk.abort(404, tk._('Project not found'))
+        abort(404, description=tk._('Project not found'))
 
 
 def _display(data):

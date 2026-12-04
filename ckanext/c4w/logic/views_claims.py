@@ -4,7 +4,7 @@
 Orchestration only: the action validates, records and notifies. Reviewing
 happens in the ckanext-colab inbox, not here.
 """
-from flask import redirect, request
+from flask import abort, redirect, request
 
 import ckan.plugins.toolkit as tk
 
@@ -22,7 +22,7 @@ def project_claim(slug):
     try:
         project = tk.get_action('c4w_project_show')({}, {'id': slug})
     except tk.ObjectNotFound:
-        return tk.abort(404, tk._('Project not found'))
+        abort(404, description=tk._('Project not found'))
     detail = c4w_helpers.c4w_url('project_detail', slug=project['slug'])
     if project.get('can_edit'):
         tk.h.flash_notice(tk._('You can already edit this project.'))

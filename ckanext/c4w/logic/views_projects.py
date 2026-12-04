@@ -7,7 +7,7 @@ in one place instead of two.
 """
 import json
 
-from flask import Response, redirect, request
+from flask import Response, abort, redirect, request
 
 import ckan.plugins.toolkit as tk
 
@@ -60,7 +60,7 @@ def project_detail(slug):
     try:
         project = tk.get_action('c4w_project_show')({}, {'id': slug})
     except tk.ObjectNotFound:
-        return tk.abort(404, tk._('Project not found'))
+        abort(404, description=tk._('Project not found'))
 
     # The counter is the one thing an anonymous visitor writes. A failure here
     # must never cost the reader the page.
@@ -84,7 +84,7 @@ def project_legacy(legacy_id):
     try:
         project = tk.get_action('c4w_project_show')({}, {'id': str(legacy_id)})
     except tk.ObjectNotFound:
-        return tk.abort(404, tk._('Project not found'))
+        abort(404, description=tk._('Project not found'))
     return redirect(
         c4w_helpers.c4w_url('project_detail', slug=project['slug']), code=301)
 
@@ -98,7 +98,7 @@ def project_geojson(slug):
     try:
         project = tk.get_action('c4w_project_show')({}, {'id': slug})
     except tk.ObjectNotFound:
-        return tk.abort(404, tk._('Project not found'))
+        abort(404, description=tk._('Project not found'))
 
     raw = project.get('geom_geojson')
     if not raw:
