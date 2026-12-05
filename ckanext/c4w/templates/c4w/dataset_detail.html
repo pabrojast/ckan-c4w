@@ -7,11 +7,6 @@
 
 {% block subtitle %}{{ dataset.title }}{% endblock %}
 
-{#
-  Long-form fields are stored HTML sanitised on the way IN; hence `| safe`.
-#}
-{% macro rich(value) %}{% if value %}{{ value | safe }}{% endif %}{% endmacro %}
-
 {% set LINKED = ('country', 'topic', 'water_type', 'water_data_type', 'technology_used') %}
 {% macro terms(vocabulary, title) %}
   {% snippet 'c4w/snippets/fact_row.html', title=title,
@@ -77,19 +72,19 @@
   {% endif %}
 
   {% if dataset.description %}
-    <section><h2>{{ _('About the data') }}</h2>{{ rich(dataset.description) }}</section>
+    <section><h2>{{ _('About the data') }}</h2>{{ h.c4w_dataset_prose(dataset.description) }}</section>
   {% endif %}
 
   {% if dataset.provenance %}
-    <section><h2>{{ _('How the data was collected') }}</h2>{{ rich(dataset.provenance) }}</section>
+    <section><h2>{{ _('How the data was collected') }}</h2>{{ h.c4w_dataset_prose(dataset.provenance) }}</section>
   {% endif %}
 
-  {% if dataset.methodology %}
-    <section><h2>{{ _('Method') }}</h2>{{ rich(dataset.methodology) }}</section>
+  {% if dataset.methodology and dataset.methodology|trim != dataset.description|default('', true)|trim %}
+    <section><h2>{{ _('Method') }}</h2>{{ h.c4w_dataset_prose(dataset.methodology) }}</section>
   {% endif %}
 
   {% if dataset.data_quality_note %}
-    <section><h2>{{ _('Data quality') }}</h2>{{ rich(dataset.data_quality_note) }}</section>
+    <section><h2>{{ _('Data quality') }}</h2>{{ h.c4w_dataset_prose(dataset.data_quality_note) }}</section>
   {% endif %}
 
   {% if dataset.attachments %}

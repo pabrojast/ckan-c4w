@@ -659,6 +659,32 @@ def c4w_safe_description(value):
     return Markup(sanitize_html(str(value or '')))
 
 
+def c4w_dataset_prose(value):
+    """Keep author-supplied markup and give inline source documents readable links."""
+    from urllib.parse import unquote, urlsplit
+    from bleach.linkifier import Linker
+    from markupsafe import Markup
+
+    cleaned = c4w_safe_description(value)
+    if 'http' not in cleaned.lower():
+        return cleaned
+
+    def source_link(attrs, new):
+        label = attrs['_text']
+        if not label.lower().startswith(('http://', 'https://')):
+            return None if new else attrs
+        href = attrs.get((None, 'href'), '')
+        if label != href:
+            return attrs
+        filename = unquote(urlsplit(href).path.rsplit('/', 1)[-1])
+        if filename.lower().endswith('.pdf'):
+            attrs['_text'] = filename.replace('+', ' ').replace('_', ' ')
+        attrs[(None, 'rel')] = 'noopener noreferrer nofollow'
+        return attrs
+
+    return Markup(Linker(callbacks=[source_link]).linkify(str(cleaned)))
+
+
 def c4w_editor_options(field, selected=None):
     from ckanext.c4w.logic.checks import as_list
     if field['kind'] == 'country':
@@ -689,6 +715,7 @@ def get_helpers():
     return {
         'c4w_claims_inbox_url': c4w_claims_inbox_url,
         'c4w_safe_description': c4w_safe_description,
+        'c4w_dataset_prose': c4w_dataset_prose,
         'c4w_editor_options': c4w_editor_options,
         'c4w_site_host': c4w_site_host,
         'c4w_event_status': c4w_event_status,
