@@ -522,8 +522,7 @@ def test_vendored_fonts_and_hero_images_exist():
     assert 'plex' not in css.lower()
 
 
-def test_every_card_uses_the_media_macro_or_a_fixed_media_box():
-    """An image-less card must never collapse to a zero-height media div."""
+def test_entity_cards_use_shared_media_and_dataset_covers_require_an_image():
     for name in ('project_card.html', 'post_card.html', 'resource_card.html',
                  'organisation_card.html', 'platform_card.html'):
         text = _read('templates', 'c4w', 'snippets', name)
@@ -536,9 +535,14 @@ def test_every_card_uses_the_media_macro_or_a_fixed_media_box():
     cover = env.get_template('c4w/snippets/dataset_cover.html')
     context = dict(dataset={'title': 'Example', 'slug': 'sample', 'project_cover': None},
                    h=SimpleNamespace(c4w_url=lambda *a, **kw: '/sample'), _=lambda text: text)
-    tile = cover.render(card=True, **context)
-    assert 'c4w-card__media--dataset' in tile and '<img' not in tile
+    assert not cover.render(card=True, **context).strip()
     assert not cover.render(card=False, **context).strip()
+    context['dataset']['project_cover'] = dict(url='/river.jpg', slug='river',
+                                              name='River project', credit='Field team')
+    for card in (True, False):
+        tile = cover.render(card=card, **context)
+        assert 'src="/river.jpg"' in tile and 'Field team' in tile and 'River project' in tile
+        assert ('c4w-dataset-cover__thumb' in tile) == card
 
 
 def test_translated_template_placeholders_receive_values():
