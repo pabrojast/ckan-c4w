@@ -240,3 +240,38 @@ offers **Open dashboard** when there is exactly one dashboard. Deployed to
 DEV as `ckan-base210:project-data-dev-20261205-d8045bb@sha256:38e56df4…`,
 an overlay of ckan-c4w d8045bb on the image DEV was running
 (`sha256:5e6422cd…`).
+
+### Review of that round (same day)
+
+Every value written or suggested in the round was checked again: each
+link fetched, each e-mail found on the page it came from, each image
+compared with the organisation behind the project, and every website and
+data link of the 281 imported projects link-checked. Fourteen rows were
+corrected through `c4w_admin_entity_update` (the editor's save), each
+with an audit entry noted `web-enrichment-review-2026-12-05`. The
+corrected rows were backed up first, and the scripts and fetch results
+are in `output/backups/c4w-dev-20261205-web-enrichment/review/` on the
+workstation.
+
+- **Data links changed:** Waccamaw (the program's page had moved) and
+  Deka River (the ETH record was withdrawn; its DOI now leads to the live
+  record). FreshWater Watch from the first round now points to
+  `freshwaterwatch.org`, where its data page is.
+- **Data links removed:** Styx Living Laboratory Trust (the site was
+  rebuilt and has no data page) and Illinois VLMP (Illinois EPA removed
+  the program's pages in 2026).
+- **Image removed:** Stream Team (Western Montana). The sheet's website,
+  `streamteam.info`, belongs to the Thurston County (Washington) Stream
+  Team, so the logo was another organisation's. The data link (the
+  Watershed Education Network's Rattlesnake Creek data) is right.
+- **Suggestions:** five dropped (dead pages, or a statewide CSLAP
+  dashboard offered for three Canandaigua Lake programmes), two replaced
+  by the programme's Water Quality Portal provider page (Illinois
+  RiverWatch, River Watch of Colorado).
+
+Open, because they change values from Koen's sheet: Met Office WOW has
+closed and Illinois VLMP has been suspended since 2019, but both are
+listed as active. The websites of Stream Team, mPING and FreshWater Watch
+are wrong or have moved; the right address is stored as
+`suggested_website`, but the missing-information screen only offers a
+website suggestion when the website is empty.
