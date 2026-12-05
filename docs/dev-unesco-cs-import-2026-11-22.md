@@ -269,9 +269,23 @@ workstation.
   by the programme's Water Quality Portal provider page (Illinois
   RiverWatch, River Watch of Colorado).
 
-Open, because they change values from Koen's sheet: Met Office WOW has
-closed and Illinois VLMP has been suspended since 2019, but both are
-listed as active. The websites of Stream Team, mPING and FreshWater Watch
-are wrong or have moved; the right address is stored as
-`suggested_website`, but the missing-information screen only offers a
-website suggestion when the website is empty.
+Pablo then approved changing values that came from Koen's sheet, for 32
+more rows (audit note as above, evidence marked "approved", backup in
+the same folder):
+
+- **Status:** Met Office WOW (the site says WOW has closed) and Illinois
+  VLMP (suspended since 2019) are now *completed*.
+- **Website:** Stream Team (Western Montana) now points to the Watershed
+  Education Network's page, mPING to `mping.ou.edu`, and FreshWater Watch
+  to `freshwaterwatch.org`.
+- **Contact person:** in 29 projects the importer had put a phone number,
+  a postal address or a link in the contact person field (for example
+  "56-51-2209939"). The field now keeps only the name the sheet gives,
+  or is left empty when there is none. The sheet's full text is kept in
+  `contact_raw`, which the missing-information screen shows as
+  "Contact in the sheet".
+
+Still open: the sheet's websites for Rendu Ocean (CCMC), Ilkley Clean
+River Group and Waterlogged no longer exist, and no replacement was found.
+The importer still reads the contact column the same way, so a new
+import of other rows would bring the same problem back.
