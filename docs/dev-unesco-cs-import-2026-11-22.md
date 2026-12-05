@@ -285,7 +285,35 @@ the same folder):
   `contact_raw`, which the missing-information screen shows as
   "Contact in the sheet".
 
-Still open: the sheet's websites for Rendu Ocean (CCMC), Ilkley Clean
-River Group and Waterlogged no longer exist, and no replacement was found.
-The importer still reads the contact column the same way, so a new
-import of other rows would bring the same problem back.
+**Dead links and the importer (same day).** Every website and data link
+of the 281 projects was checked again; a link counts as dead when the
+domain no longer resolves or the page is gone (404), not when a site is
+slow or refuses scripts.
+
+- **Replaced:** WaterLogged moved to `blogs.ubc.ca/waterlogged`; Rendu
+  Ocean (CCMC) works at its home page (only `/index` was gone);
+  BronxRiverWater.org is dead, and the Bronx River Alliance that runs the
+  program is at `bronxriver.org`; the SciELO link of Amanzi Ethu Nobuntu
+  is now the DOI of the same paper.
+- **Removed, nothing to put instead:** Ilkley Clean River Group, Creek
+  Watch and Illinois VLMP.
+- **Left as they are:** miniSASS (its certificate expired on 2 December;
+  the site is up), and a few sites that time out but answered in the web
+  archive in July and August 2026.
+
+The importer now keeps only the name from the contact column
+(`sheet.contact_name`): the text before the first phone number, postal
+address, PO box, ZIP code, office hours or link, with labels such as
+"Phone:" and commentary such as "Developed by the … in 2016" removed.
+When the text starts with a phone number or an address there is no name.
+The whole text still goes to `contact_raw`. Over the 139 contact texts
+of the imported rows, 107 come out as before. Of the other 32, 29 are
+the rows corrected by hand above. Three rows whose text was over 120
+characters now get a name, which was written on DEV as well. Where the
+rule is more careful than the hand correction (for example "302 ABNR
+University of Missouri …" gives no name), the hand-corrected row is not
+re-imported, because rows edited after the import are skipped.
+
+Still open: about 20 imported projects have a paper as their website,
+from hosts the importer does not yet know as publishers (SciELO, PNAS,
+IEEE, RSC, IGI Global, Water Alternatives, university repositories…).
