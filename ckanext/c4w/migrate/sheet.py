@@ -140,6 +140,34 @@ AI_RE = re.compile(r'\b(ai|artificial intelligence|machine learning|deep '
 EMAIL_RE = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 URL_RE = re.compile(r'^\s*(https?://|www\.)\S+\s*$', re.I)
 
+# The sheet's contact column mixes a name with phone numbers, postal
+# addresses, office hours and links. Only the name goes to the contact
+# person; the whole text is kept as contact_raw.
+LINK_IN_TEXT_RE = re.compile(r'(?:https?://|www\.)\S+', re.I)
+# "Phone:", "Email:", "contact 740-..." and notes such as "(new address)".
+CONTACT_LABEL_RE = re.compile(
+    r'(?<![A-Za-z])(?:e-?mail|phone|tel|fax|address|contact)\s*:'
+    r'|(?<![A-Za-z])(?:phone|tel|fax|contact)\b(?=\s*[+(\d])'
+    r'|\([^()]*\b(?:address|phone|e-?mail|tel|fax)\b[^()]*\)', re.I)
+PHONE_LIKE_RE = re.compile(r'\+?\(?\d[\d\s().-]{5,}\d')
+# Where the address part starts: a street number and street, a PO box, a
+# state and ZIP code, a Canadian postcode, office hours or a vanity number.
+ADDRESS_START_RES = (
+    re.compile(r'\b\d{1,6}[A-Za-z]?\s+(?:[\w.]+\s+){0,4}?(?:Street|St|Avenue|'
+               r'Ave|Road|Rd|Drive|Dr|Lane|Ln|Way|Boulevard|Blvd|Highway|Hwy|'
+               r'Place|Pl|Court|Ct|Square|Sq)\b'),
+    re.compile(r'\bP\.?\s?O\.?\s*Box\b', re.I),
+    re.compile(r'\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b'),
+    re.compile(r'\b[A-Z]\d[A-Z]\s?\d[A-Z]\d\b'),
+    re.compile(r'\b(?:Mon|Monday)\s*[-–]\s*(?:Fri|Friday)\b', re.I),
+    re.compile(r'\b0[89]00\s+[A-Z]{3,}\b'),
+)
+NAME_LEAD_RE = re.compile(
+    r'^(?:(?:or|and|contact)\b\s*|(?:developed|run|managed|coordinated|led|'
+    r'organi[sz]ed)\s+by\s+(?:the\s+)?)', re.I)
+NAME_TAIL_RE = re.compile(r'(?:\s+(?:or|and)|\s+(?:in|since|from)\s+\d{4}|'
+                          r'\s+\d{4})$', re.I)
+
 
 # --------------------------------------------------------------------------- #
 # Reading
@@ -403,6 +431,33 @@ def status(value):
     return u'active', True
 
 
+def contact_name(text):
+    """The name at the start of a contact text, without the phone numbers,
+    address, office hours or links that follow it. None when the text
+    starts with those (a bare phone number or address is not a name)."""
+    rest = LINK_IN_TEXT_RE.sub(u' ', EMAIL_RE.sub(u' ', text or u''))
+    rest = rest.replace(u'（', u' (').replace(u'）', u') ')
+    rest = CONTACT_LABEL_RE.sub(u' ', rest)
+    cut = len(rest)
+    for match in PHONE_LIKE_RE.finditer(rest):
+        if sum(c.isdigit() for c in match.group()) >= 7:
+            cut = min(cut, match.start())
+            break
+    for pattern in ADDRESS_START_RES:
+        match = pattern.search(rest)
+        if match:
+            cut = min(cut, match.start())
+    name = u' '.join(rest[:cut].replace(u'®', u'').replace(u'™', u'').split())
+    previous = None
+    while name != previous:
+        previous = name
+        name = NAME_LEAD_RE.sub(u'', name.strip(u' |,;:-–/'))
+        name = NAME_TAIL_RE.sub(u'', name).strip(u' |,;:-–/')
+    if not re.search(r'[^\W\d_]{2}', name) or name[:1].isdigit() or len(name) > 120:
+        return None
+    return name
+
+
 def contact(value):
     """(name, email, leftover text). Never invents a name from an email."""
     text = clean(value)
@@ -412,13 +467,7 @@ def contact(value):
     email = emails[0].rstrip(u'.') if emails else None
     if URL_RE.match(text):
         return None, email, text
-    rest = text
-    for found in emails:
-        rest = rest.replace(found, u' ')
-    rest = re.sub(r'\b(e-?mail|email|phone|tel)\s*:?', u' ', rest, flags=re.I)
-    rest = u' '.join(rest.strip(u' |,;:-').split()) or None
-    name = rest if rest and len(rest) <= 120 else None
-    return name, email, text
+    return contact_name(text), email, text
 
 
 def _rules(rules, haystack):
