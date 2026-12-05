@@ -42,6 +42,9 @@
   {% if project.status_unverified %}<span>{{ _('Status to confirm') }}</span>{% elif project.status %}
     <span class="c4w-detail__status">{{ h.c4w_term_label('status', project.status) }}</span>
   {% endif %}
+  {% if project.datasets or project.data_url %}
+    <a class="c4w-badge c4w-badge--data" href="#project-data">{{ ui.icon('database', 'c4w-icon--sm') }} {{ _('Data available') }}</a>
+  {% endif %}
   {% if project.start_date %}
     <span>{{ ui.icon('calendar', 'c4w-icon--sm') }} {{ _('Started') }} {{ project.start_date }}</span>
   {% endif %}
@@ -64,6 +67,9 @@
       <a href="{{ h.c4w_url('admin_gaps', scope='all', q=project.slug) if h.c4w_is_content_admin() else h.c4w_url('submit_project_step', project_id=project.id, step=1) }}">{{ _('Complete it') }}</a>
     </p>
   {% endif %}
+  {# Data first: it is what a visitor of a water-data portal comes for. #}
+  {% snippet 'c4w/snippets/project_data.html', project=project %}
+
   {% if project.description %}
     <section>
       <h2>{{ _('About') }}</h2>
@@ -113,16 +119,6 @@
       </ul>
     </section>
   {% endif %}
-  <section>
-    <h2>{{ _('Project data') }}</h2>
-    {% if project.datasets %}
-      <ul class="c4w-orglist">{% for dataset in project.datasets %}<li>
-        <a href="{{ h.c4w_url('dataset_detail', slug=dataset.slug) }}">{{ dataset.title }}</a>
-        {% if dataset.approved and dataset.processing_status == 'ready' %} · <a href="{{ h.c4w_url('dataset_dashboard', slug=dataset.slug) }}">{{ _('Dashboard') }}</a>{% endif %}
-        {% if not dataset.approved %}<span class="c4w-badge">{{ _('Not yet published') }}</span>{% endif %}
-      </li>{% endfor %}</ul>
-    {% else %}<p>{{ _('No published data has been added to this project yet.') }}</p>{% endif %}
-  </section>
 {% endblock %}
 
 {% block detail_actions %}
@@ -132,19 +128,21 @@
   {% if project.claimable and not project.can_edit %}
     <a class="c4w-btn" href="{{ h.c4w_url('project_claim', slug=project.slug) }}">{{ _('Claim this project') }}</a>
   {% endif %}
-  <a class="c4w-btn c4w-btn--quiet" href="{{ h.c4w_url('submit_data_start', project_id=project.id) }}">{{ _('Add data') }}</a>
   {% if project.url %}
     <a class="c4w-btn" href="{{ project.url }}"
        rel="noopener noreferrer nofollow" target="_blank">{{ _('Go to project') }} {{ ui.icon('external', 'c4w-icon--sm') }}</a>
   {% endif %}
-  {% if project.data_url %}
-    <a class="c4w-btn c4w-btn--quiet" href="{{ project.data_url }}"
-       rel="noopener noreferrer">{{ ui.icon('database', 'c4w-icon--sm') }} {{ _('Access dataset') }}</a>
+  {% set dashboards = project.datasets | selectattr('approved') | selectattr('processing_status', 'equalto', 'ready') | list %}
+  {% if dashboards | length == 1 %}
+    <a class="c4w-btn c4w-btn--quiet" href="{{ h.c4w_url('dataset_dashboard', slug=dashboards[0].slug) }}">{{ ui.icon('chart', 'c4w-icon--sm') }} {{ _('Open dashboard') }}</a>
+  {% elif project.datasets or project.data_url %}
+    <a class="c4w-btn c4w-btn--quiet" href="#project-data">{{ ui.icon('database', 'c4w-icon--sm') }} {{ _('See the data') }}</a>
   {% endif %}
 {% endblock %}
 
 {% block detail_facts %}
-  {% for prefix, title in [('project', _('Project materials licence')), ('data', _('Data licence'))] %}
+  {# The data licence is shown with the data link when there is one. #}
+  {% for prefix, title in [('project', _('Project materials licence')), ('data', _('Data licence'))] if prefix == 'project' or not project.data_url %}
     <div class="c4w-detail__facts-row"><dt>{{ title }}</dt><dd>
       {{ project.get(prefix ~ '_license') or _('Not specified') }}
       {% if project.get(prefix ~ '_license_scope') %} · {{ project[prefix ~ '_license_scope'] }}{% endif %}

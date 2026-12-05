@@ -1,0 +1,60 @@
+{#
+  A project's data, near the top of its page, in one place: the datasets
+  hosted here (with their dashboard) and the data the project publishes on
+  another site (`data_url`), with the licence recorded for it.
+
+  Expects: project -- the output of c4w_project_show.
+#}
+{% import 'c4w/macros/ui.html' as ui with context %}
+{% set external = project.data_url %}
+<section class="c4w-projdata" id="project-data" aria-labelledby="project-data-title">
+  <div class="c4w-projdata__head">
+    <h2 id="project-data-title">{{ _('Data') }}</h2>
+    <a class="c4w-btn c4w-btn--quiet c4w-btn--sm" href="{{ h.c4w_url('submit_data_start', project_id=project.id) }}">{{ ui.icon('upload', 'c4w-icon--sm') }} {{ _('Add data') }}</a>
+  </div>
+  {% if project.datasets or external %}
+    <ul class="c4w-projdata__list">
+      {% for dataset in project.datasets %}
+        {% set ready = dataset.approved and dataset.processing_status == 'ready' %}
+        <li class="c4w-projdata__item">
+          <span class="c4w-projdata__icon" aria-hidden="true">{{ ui.icon('chart' if ready else 'database') }}</span>
+          <div class="c4w-projdata__text">
+            <h3><a href="{{ h.c4w_url('dataset_detail', slug=dataset.slug) }}">{{ dataset.title }}</a></h3>
+            <p class="c4w-projdata__meta">
+              <span>{{ _('Hosted on Citizens4Water') }}</span>
+              {% if dataset.record_count %}<span>{{ ungettext('{n} record', '{n} records', dataset.record_count).format(n=h.c4w_number(dataset.record_count)) }}</span>{% endif %}
+              {% if dataset.site_count %}<span>{{ ungettext('{n} site', '{n} sites', dataset.site_count).format(n=dataset.site_count) }}</span>{% endif %}
+              {% if dataset.temporal_start or dataset.temporal_end %}<span>{{ (dataset.temporal_start or '')[:4] }}{% if dataset.temporal_end and dataset.temporal_end[:4] != (dataset.temporal_start or '')[:4] %}–{{ dataset.temporal_end[:4] }}{% endif %}</span>{% endif %}
+              {% if dataset.license_id %}<span>{{ _('Licence') }}: {{ dataset.license_id }}</span>{% endif %}
+              {% if not dataset.approved %}<span class="c4w-badge">{{ _('Not yet published') }}</span>{% elif not ready %}<span>{{ _('Dashboard in preparation') }}</span>{% endif %}
+            </p>
+          </div>
+          <div class="c4w-projdata__actions">
+            {% if ready %}<a class="c4w-btn" href="{{ h.c4w_url('dataset_dashboard', slug=dataset.slug) }}">{{ ui.icon('chart', 'c4w-icon--sm') }} {{ _('Open dashboard') }}</a>{% endif %}
+            <a class="c4w-btn c4w-btn--quiet" href="{{ h.c4w_url('dataset_detail', slug=dataset.slug) }}">{{ _('View dataset') }}</a>
+          </div>
+        </li>
+      {% endfor %}
+      {% if external %}
+        {% set host = external.split('//')[-1].split('/')[0].split(':')[0].lower() %}
+        {% if host.startswith('www.') %}{% set host = host[4:] %}{% endif %}
+        <li class="c4w-projdata__item c4w-projdata__item--external">
+          <span class="c4w-projdata__icon" aria-hidden="true">{{ ui.icon('database') }}</span>
+          <div class="c4w-projdata__text">
+            <h3><a href="{{ external }}" rel="noopener noreferrer nofollow" target="_blank">{{ (project.data_license_scope | truncate(180)) if project.data_license_scope else _('Data published by the project') }}</a></h3>
+            <p class="c4w-projdata__meta">
+              <span>{{ _('On {site}').format(site=host) }}</span>
+              {% if project.data_license %}<span>{{ _('Licence') }}: {{ project.data_license }}{% if project.data_license_source %} · <a href="{{ project.data_license_source }}" rel="noopener noreferrer nofollow" target="_blank">{{ _('source') }}</a>{% endif %}</span>{% endif %}
+              {% if project.data_license_checked %}<span>{{ _('Checked {date}').format(date=project.data_license_checked) }}</span>{% endif %}
+            </p>
+          </div>
+          <div class="c4w-projdata__actions">
+            <a class="c4w-btn{% if project.datasets %} c4w-btn--quiet{% endif %}" href="{{ external }}" rel="noopener noreferrer nofollow" target="_blank">{{ _('Open data') }} {{ ui.icon('external', 'c4w-icon--sm') }}</a>
+          </div>
+        </li>
+      {% endif %}
+    </ul>
+  {% else %}
+    <p class="c4w-projdata__empty">{{ _('No data has been linked to this project yet. If you run it or use its data, you can add a dataset or a link to where the data is published.') }}</p>
+  {% endif %}
+</section>
