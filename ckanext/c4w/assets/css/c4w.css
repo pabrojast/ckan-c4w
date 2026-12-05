@@ -2719,9 +2719,10 @@ html.c4w-portal a.c4w-btn--sm { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
 }
 .c4w-projdata__icon .c4w-icon { width: 1.25rem; height: 1.25rem; }
 .c4w-detail__body .c4w-projdata__text h3 { margin: 0 0 0.2rem; font-size: 1rem; line-height: 1.35; }
-.c4w-detail__body .c4w-projdata__meta { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; max-width: none; margin: 0; font-size: 0.84rem; color: var(--c4w-muted); }
+/* !important like .c4w-card__stats: the portal sets every <p> with !important. */
+html.c4w-portal .c4w-detail__body .c4w-projdata__meta { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; max-width: none; margin: 0 !important; color: var(--c4w-muted) !important; font-size: 0.85rem !important; line-height: 1.5 !important; font-variant-numeric: tabular-nums; }
 .c4w-projdata__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
-.c4w-detail__body .c4w-projdata__empty { margin: 0; color: var(--c4w-muted); }
+html.c4w-portal .c4w-detail__body .c4w-projdata__empty { margin: 0 !important; color: var(--c4w-muted) !important; }
 html.c4w-portal a.c4w-badge--data { text-decoration: none; }
 html.c4w-portal a.c4w-badge--data:hover,
 html.c4w-portal a.c4w-badge--data:focus-visible { background: var(--c4w-blue); color: var(--c4w-white); text-decoration: none; }

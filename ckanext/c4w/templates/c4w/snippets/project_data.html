@@ -43,7 +43,11 @@
           <div class="c4w-projdata__text">
             <h3><a href="{{ external }}" rel="noopener noreferrer nofollow" target="_blank">{{ (project.data_license_scope | truncate(180)) if project.data_license_scope else _('Data published by the project') }}</a></h3>
             <p class="c4w-projdata__meta">
-              <span>{{ _('On {site}').format(site=host) }}</span>
+              {% if host in ('doi.org', 'dx.doi.org') and 'doi.org/' in external %}
+                <span>DOI {{ external.split('doi.org/', 1)[1] }}</span>
+              {% else %}
+                <span>{{ _('On {site}').format(site=host) }}</span>
+              {% endif %}
               {% if project.data_license %}<span>{{ _('Licence') }}: {{ project.data_license }}{% if project.data_license_source %} · <a href="{{ project.data_license_source }}" rel="noopener noreferrer nofollow" target="_blank">{{ _('source') }}</a>{% endif %}</span>{% endif %}
               {% if project.data_license_checked %}<span>{{ _('Checked {date}').format(date=project.data_license_checked) }}</span>{% endif %}
             </p>
