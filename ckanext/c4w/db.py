@@ -485,6 +485,14 @@ c4w_dataset_table = Table(
     Index('ix_c4w_dataset_public_modified', 'approved', 'hidden', 'modified'),
 )
 
+# Additional projects that contributed observations to a shared dataset.
+c4w_dataset_project_link = Table(
+    'c4w_dataset_project_link', metadata,
+    Column('project_id', types.UnicodeText, sa.ForeignKey('c4w_project.id', ondelete='CASCADE'), primary_key=True),
+    Column('dataset_id', types.UnicodeText, sa.ForeignKey('c4w_dataset.id', ondelete='CASCADE'), primary_key=True),
+)
+
+
 # A file in the object store belonging to a dataset: the measurement table(s)
 # the pipeline reads (kind='data') or a protocol / field sheet
 # (kind='attachment'). ``sniff_json`` caches what the sniffer learned from
@@ -702,6 +710,7 @@ _ALL_TABLES = [
     c4w_post_table,
     c4w_media_map_table,
     c4w_dataset_table,
+    c4w_dataset_project_link,
     c4w_dataset_file_table,
     c4w_dashboard_bundle_table,
     c4w_user_profile_table,

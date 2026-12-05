@@ -73,7 +73,8 @@ export function filterRecords(
       }
       if (!ok) continue;
     }
-    if (box && !inBounds(sites.lon[s], sites.lat[s], box)) continue;
+    const lon = sites.lon[s], lat = sites.lat[s];
+    if (box && (lon == null || lat == null || !inBounds(lon, lat, box))) continue;
     out.push(i);
   }
   return out;
@@ -121,6 +122,7 @@ export function bboxOfSites(
   for (const { site } of items) {
     const x = sites.lon[site];
     const y = sites.lat[site];
+    if (x == null || y == null) continue;
     if (x < minX) minX = x;
     if (y < minY) minY = y;
     if (x > maxX) maxX = x;

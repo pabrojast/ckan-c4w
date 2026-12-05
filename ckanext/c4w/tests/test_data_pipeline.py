@@ -317,6 +317,10 @@ def test_bundle_constant_parameter_is_unreliable_or_dropped(tmp_path):
     assert any('Flat' in w for w in res.summary['warnings'])
     res = pipeline.run([str(path)], spec, {}, options={'min_records': 5, 'min_distinct': 3})
     assert res.summary['dropped'] == ['flat']
+    spec['filters']['include_sparse_series'] = True
+    res = pipeline.run([str(path)], spec, {}, options={'min_records': 100, 'min_distinct': 5})
+    assert not res.summary['dropped']
+    assert json.loads(res.files['meta.json'])['parameters'][0]['measurements'] == 40
 
 
 def test_bundle_dimensions_and_site_modes():
@@ -493,3 +497,17 @@ def test_fetch_refuses_redirects_off_the_allowlist_and_reports_http_errors(local
                             str(tmp_path), allow_insecure=True)
     assert '404' in str(exc.value)
     assert os.listdir(str(tmp_path)) == []
+
+
+def test_unlocated_stations_keep_observations_and_zero(tmp_path):
+    path = tmp_path / 'measurements.csv'
+    path.write_text('site,lat,lon,date,x\nA,,,2020-01-01,0\nA,1,2,2020-01-02,3\nB,,,2020-01-03,7\n')
+    spec = mapping.normalise({
+        'site': {'id': 'site', 'lat': 'lat', 'lon': 'lon', 'allow_unlocated': True},
+        'date': {'column': 'date'}, 'parameters': [{'source': 'x'}],
+    })
+    result = ingest.ingest([str(path)], spec, str(tmp_path), {})
+    assert [(s['id'], s['lat'], s['lon']) for s in result.sites] == [('A', 1, 2), ('B', None, None)]
+    assert result.bbox == [2, 1, 2, 1]
+    assert result.row_count == 3 and not result.rejected
+    result.close()

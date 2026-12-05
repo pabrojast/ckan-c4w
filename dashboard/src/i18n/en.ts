@@ -51,6 +51,7 @@ export const en = {
   "popup.only": "Show only this site",
   "popup.periods": "{n} periods with data",
 
+  "map.coverage": "Sites with mapped coordinates: {mapped} of {total}.",
   "map.aria": "Site map",
   "map.scrollHelp": "Use {key} + scroll to zoom the map",
   "map.touchHelp": "Use two fingers to move the map",

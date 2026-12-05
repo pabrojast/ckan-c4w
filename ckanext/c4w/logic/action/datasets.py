@@ -142,7 +142,17 @@ def _dictize(row, context, detail=True):
                           if f['kind'] == 'attachment']
     out['organisation'] = _neighbour('organisation', db.C4wOrganisation,
                                      row.organisation_id)
-    out['project'] = _neighbour('project', db.C4wProject, row.project_id)
+    from ckan.model.meta import Session
+    links = db.c4w_dataset_project_link
+    project = db.C4wProject
+    shared = Session.query(links.c.project_id).filter(links.c.dataset_id == row.id)
+    candidates = Session.query(project).filter(
+        (project.id == row.project_id) | project.id.in_(shared)
+    ).order_by((project.id == row.project_id).desc(), project.name, project.id).all()
+    out['projects'] = [db.entity_dictize('project', item)
+                       for item in _common.public_only('project', candidates)]
+    out['project'] = next((item for item in out['projects']
+                           if item['id'] == row.project_id), None)
     return out
 
 

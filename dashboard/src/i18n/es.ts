@@ -53,6 +53,7 @@ export const es: Record<MessageKey, string> = {
   "popup.only": "Ver solo este sitio",
   "popup.periods": "{n} periodos con dato",
 
+  "map.coverage": "Sitios con coordenadas en el mapa: {mapped} de {total}.",
   "map.aria": "Mapa de sitios",
   "map.scrollHelp": "Mantén {key} y desplázate para acercar o alejar el mapa",
   "map.touchHelp": "Usa dos dedos para mover el mapa",

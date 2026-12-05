@@ -113,6 +113,8 @@ def build(result, spec, dataset_meta, options=None):
     """``(files, summary)``. ``files`` maps bundle path -> UTF-8 JSON bytes."""
     opts = dict(DEFAULT_OPTIONS)
     opts.update(options or {})
+    if spec['filters'].get('include_sparse_series'):
+        opts.update(min_records=1, min_distinct=1)
     grain = result.grain
     files = {}
     parameters = []

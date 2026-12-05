@@ -418,11 +418,14 @@ def normalise(spec):
         'parameters': parameters,
         'dimensions': dimensions,
         'filters': {
+            'include_sparse_series': truthy(filters_in.get('include_sparse_series'), False),
             'drop_negative': truthy(filters_in.get('drop_negative'), True),
             'min_value': _float_or_none(filters_in.get('min_value')),
             'max_value': _float_or_none(filters_in.get('max_value')),
         },
     }
+    if truthy(site_in.get('allow_unlocated'), False):
+        out['site']['allow_unlocated'] = True
     if out['csv']['delimiter'] == u'\\t':
         out['csv']['delimiter'] = u'\t'
     if layout == 'long':
@@ -465,9 +468,10 @@ def validate_mapping(spec, sniffed):
             err(path, u'Column "%s" does not look numeric.' % name)
 
     site = spec['site']
-    if exists('site.lat', site['lat'], required=True):
+    require_coordinates = not site.get('allow_unlocated')
+    if exists('site.lat', site['lat'], required=require_coordinates or bool(site['lon'])):
         numeric('site.lat', site['lat'])
-    if exists('site.lon', site['lon'], required=True):
+    if exists('site.lon', site['lon'], required=require_coordinates or bool(site['lat'])):
         numeric('site.lon', site['lon'])
     if site['lat'] and site['lat'] == site['lon']:
         err('site.lon', u'Latitude and longitude cannot be the same column.')

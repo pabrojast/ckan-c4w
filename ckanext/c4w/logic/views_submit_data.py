@@ -235,6 +235,7 @@ def _mapping_from_form(form, base):
         'layout': form.get('layout') or base.get('layout'),
         'csv': dict(base.get('csv') or {}),
         'site': {
+            'allow_unlocated': bool(form.get('site__allow_unlocated')),
             'id': form.get('site__id') or None,
             'name': form.get('site__name') or None,
             'lat': form.get('site__lat') or None,
@@ -251,6 +252,7 @@ def _mapping_from_form(form, base):
         'parameters': [],
         'dimensions': [],
         'filters': {
+            'include_sparse_series': bool(form.get('filters__include_sparse_series')),
             'drop_negative': bool(form.get('filters__drop_negative')),
             'min_value': form.get('filters__min_value') or None,
             'max_value': form.get('filters__max_value') or None,

@@ -45,8 +45,9 @@
       <div class="c4w-mapping__grid">
         {{ col_select('site__id', _('Site identifier'), spec.site.id, hint=_('A station code or site name that stays the same across samples. Leave empty to group by coordinates.')) }}
         {{ col_select('site__name', _('Site name'), spec.site.name) }}
-        {{ col_select('site__lat', _('Latitude'), spec.site.lat, required=true) }}
-        {{ col_select('site__lon', _('Longitude'), spec.site.lon, required=true) }}
+        <label><input type="checkbox" name="site__allow_unlocated" value="1"{% if spec.site.allow_unlocated %} checked{% endif %}> {{ _('Include measurements without coordinates in the charts') }}</label>
+        {{ col_select('site__lat', _('Latitude'), spec.site.lat) }}
+        {{ col_select('site__lon', _('Longitude'), spec.site.lon) }}
         {{ col_select('site__country', _('Country'), spec.site.country) }}
         {{ form.select('site__country_kind', _('Country is given as'), country_kinds, spec.site.country_kind or '', errors) }}
       </div>
@@ -134,6 +135,7 @@
     <div class="c4w-form__section">
       <h2>{{ _('Values') }}</h2>
       <div class="c4w-mapping__grid">
+        {{ form.checkbox('filters__include_sparse_series', _('Include parameters with few observations or constant values'), spec.filters.include_sparse_series, errors) }}
         {{ form.checkbox('filters__drop_negative', _('Drop negative values'), spec.filters.drop_negative, errors) }}
         {{ form.input('filters__min_value', _('Ignore values below'), spec.filters.min_value if spec.filters.min_value is not none else '', errors, type='number', attrs={'step': 'any'}) }}
         {{ form.input('filters__max_value', _('Ignore values above'), spec.filters.max_value if spec.filters.max_value is not none else '', errors, type='number', attrs={'step': 'any'}) }}

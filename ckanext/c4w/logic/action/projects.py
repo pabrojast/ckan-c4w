@@ -161,7 +161,12 @@ def c4w_project_show(context, data_dict):
         out['score_missing'] = [label for label, present in criteria(out).items() if not present]
         out['missing'] = [gaps.LABELS[key] for key in gaps.open_gaps(project)]
     from ckan.model.meta import Session
-    related = Session.query(db.C4wDataset).filter_by(project_id=project.id).order_by(db.C4wDataset.modified.desc()).all()
+    links = db.c4w_dataset_project_link
+    shared = Session.query(links.c.dataset_id).filter(links.c.project_id == project.id)
+    dataset = db.C4wDataset
+    related = Session.query(dataset).filter(
+        (dataset.project_id == project.id) | dataset.id.in_(shared)
+    ).order_by(dataset.modified.desc()).all()
     out['datasets'] = [db.entity_dictize('dataset', row) for row in related
                        if _common.is_visible('dataset', row, context)]
     profile = Session.query(db.C4wUserProfile).filter_by(user_id=project.created_by, profile_visible=True).first()
