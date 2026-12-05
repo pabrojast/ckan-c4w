@@ -6,7 +6,7 @@
 {% block listing_search_label %}{{ _('Search data') }}{% endblock %}
 
 {% block listing_cards %}
-  <div class="c4w-card-grid">
+  <div class="c4w-dataset-list">
     {% for dataset in listing.results %}
       {% snippet 'c4w/snippets/dataset_card.html', dataset=dataset %}
     {% endfor %}
