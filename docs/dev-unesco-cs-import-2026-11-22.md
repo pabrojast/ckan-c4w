@@ -185,3 +185,58 @@ f133291), on the same dev base.
   - **Use it**, a fill with an image upload, an invalid e-mail, a stale page,
     "not available" and restore all work;
   - the image file was removed together with the project afterwards.
+
+## Second search round and the project page's data block (2026-12-05)
+
+The first lookup read only each project's home page. This round looked
+further.
+
+- **The projects' own sites.** Up to eight inner pages per site (contact,
+  about, data, map, results), robots.txt honoured, for 198 projects. A
+  contact address counts only on the site's own domain. Personal staff
+  addresses were left out where the site offers a general one.
+- **Web search** for a data link and for evidence of the activity status,
+  over 241 projects. For projects known only from a paper, the search
+  read the paper's data availability statement. About 29 projects got no
+  real search because the search budget ran out.
+- **Images** were reviewed by eye. Host-institution logos (state agencies,
+  universities), placeholders and unrelated pictures were dropped.
+
+Everything was written through `c4w_project_gap_fill`, the save behind the
+missing-information screen. Each audit entry is noted
+`web-enrichment-2026-12-05` and carries the evidence. Rows were backed up
+first, in `output/backups/c4w-dev-20261205-web-enrichment/` on the
+workstation, which also holds the search results.
+
+| | Before | After |
+|---|---|---|
+| Without a data link | 226 | 185 (41 written) |
+| Without a contact e-mail | 212 | 187 |
+| Without an image | 197 | 179 |
+| Status to confirm | 137 | 111 |
+| Data link suggested, to confirm | 4 | 25 |
+
+A status was written only where it was still unconfirmed and the evidence
+was explicit: an end date or an "ended" listing, or activity in 2025 or
+2026. Links that could not be tied to the exact project are suggestions,
+with a **Use it** button on the missing-information screen.
+
+FreshWater Watch's address (`freshwaterwatch.thewaterhub.org`) now serves
+an unrelated site, so it needs a new website.
+
+**Project page.** A project's data used to be split across the page: one
+line at the end of the body, an "Access dataset" button in the side rail,
+and the data licence among the facts. The page now opens with a **Data**
+block:
+
+- each dataset hosted on the portal, with records, sites, years and
+  licence, and **Open dashboard** / **View dataset** buttons;
+- the project's own data link, titled with the dataset it covers and
+  showing the DOI or site, the licence and when the licence was checked;
+- **Add data**, and a short note when there is no data yet.
+
+A **Data available** chip in the header jumps to the block. The side rail
+offers **Open dashboard** when there is exactly one dashboard. Deployed to
+DEV as `ckan-base210:project-data-dev-20261205-d8045bb@sha256:38e56df4…`,
+an overlay of ckan-c4w d8045bb on the image DEV was running
+(`sha256:5e6422cd…`).
