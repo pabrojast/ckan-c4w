@@ -26,7 +26,7 @@
 {% block detail_body %}
   {# Sanitised on the way in; see logic/sanitize.py. #}
   {% if resource.abstract %}<section>{{ resource.abstract | safe }}</section>{% endif %}
-  {% if resource.cs_aspects %}
+  {% if resource.cs_aspects and resource.cs_aspects|trim != resource.abstract|default('', true)|trim %}
     <section>
       <h2>{{ _('Citizen science aspects') }}</h2>
       {{ resource.cs_aspects | safe }}
