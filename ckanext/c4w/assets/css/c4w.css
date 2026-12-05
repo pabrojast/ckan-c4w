@@ -2390,6 +2390,45 @@ html.c4w-portal .c4w-choice p { margin: 0 !important; color: var(--c4w-muted) !i
 .c4w-pagehead--dashboard h1 { font-size: 1.5rem; }
 .c4w-pagehead--dashboard .c4w-listing__count { margin: 0.2rem 0 0; }
 
+.c4w-dataset-cover { margin: 0; min-width: 0; }
+.c4w-dataset-cover figcaption {
+  padding: .35rem 0 0;
+  color: var(--c4w-muted);
+  font-size: .8rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.c4w-dataset-cover figcaption span { display: block; }
+.c4w-dataset-cover--card figcaption { padding: .55rem 1.15rem 0; }
+.c4w-dataset-cover img[data-c4w-cover] { display: block; background: var(--c4w-white); }
+.c4w-dataset-cover > img {
+  width: 100%;
+  height: 7rem;
+  object-fit: contain;
+  border: 1px solid var(--c4w-rule);
+  border-radius: var(--c4w-radius);
+}
+html.c4w-portal .c4w-dataset-cover .c4w-card__media img { object-fit: contain; }
+.c4w-dataset-cover--logo img { padding: .35rem; }
+.c4w-dataset-cover.is-unavailable:not(.c4w-dataset-cover--card),
+.c4w-dataset-cover.is-unavailable img, .c4w-dataset-cover.is-unavailable figcaption { display: none; }
+.c4w-pagehead--dashboard, .c4w-detail__header { overflow-wrap: anywhere; }
+.c4w-pagehead--dashboard:has(.c4w-dataset-cover:not(.is-unavailable)),
+.c4w-detail__header:has(.c4w-dataset-cover:not(.is-unavailable)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem);
+  align-content: center;
+  column-gap: 1.5rem;
+}
+.c4w-pagehead--dashboard > .c4w-dataset-cover,
+.c4w-detail__header > .c4w-dataset-cover { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 40rem) {
+  .c4w-pagehead--dashboard:has(.c4w-dataset-cover:not(.is-unavailable)),
+  .c4w-detail__header:has(.c4w-dataset-cover:not(.is-unavailable)) { grid-template-columns: minmax(0, 1fr); }
+  .c4w-pagehead--dashboard > .c4w-dataset-cover,
+  .c4w-detail__header > .c4w-dataset-cover { grid-column: 1; grid-row: 3; margin-top: .4rem; }
+}
+
 .c4w-embed-code {
   overflow-x: auto;
   padding: 0.85rem 1rem;

@@ -179,8 +179,10 @@ def test_generic_moderation_cannot_bypass_revision_validation(env):
 def test_shared_dataset_projects_respect_visibility_in_both_directions(env):
     from ckanext.c4w.logic.action import datasets
     primary = db.C4wProject(name='Origin', slug='origin', approved=True)
-    partner = db.C4wProject(name='Partner', slug='partner', approved=True)
-    private = db.C4wProject(name='Unpublished', slug='unpublished', approved=False)
+    partner = db.C4wProject(name='Partner', slug='partner', approved=True,
+                            image2_url='/partner.png', image2_credit='Partner team')
+    private = db.C4wProject(name='Unpublished', slug='unpublished', approved=False,
+                            image3_url='/unpublished.jpg')
     env.session.add_all([primary, partner, private])
     env.session.flush()
     ready = db.C4wDataset(title='Shared', slug='shared', project_id=primary.id, approved=True)
@@ -197,6 +199,21 @@ def test_shared_dataset_projects_respect_visibility_in_both_directions(env):
     assert result['project']['id'] == primary.id
     assert [item['id'] for item in result['projects']] == [primary.id, partner.id]
     assert [item['id'] for item in projects.c4w_project_show({}, {'id': partner.id})['datasets']] == [ready.id]
+    def check_cover(expected):
+        assert datasets.c4w_dataset_show({}, {'id': ready.id})['project_cover'] == expected
+        catalogue = datasets.c4w_dataset_list({}, {})['results']
+        assert [(item['id'], item['project_cover']) for item in catalogue] == [(ready.id, expected)]
+
+    check_cover(dict(url='/partner.png', credit='Partner team', slug='partner',
+                     name='Partner', is_logo=True))
+    primary.image1_url, primary.image1_credit = '/thumbnail.jpg', 'Thumbnail credit'
+    primary.image3_url, primary.image3_credit = '/cover.jpg', 'Cover credit'
+    env.session.commit()
+    check_cover(dict(url='/cover.jpg', credit='Cover credit', slug='origin',
+                     name='Origin', is_logo=False))
+    primary.hidden = partner.hidden = True
+    env.session.commit()
+    check_cover(None)
 
 
 def test_project_does_not_expose_private_datasets_or_unapproved_revision(env):

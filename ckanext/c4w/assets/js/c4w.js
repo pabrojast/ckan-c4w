@@ -10,6 +10,15 @@
   'use strict';
   var doc = document.documentElement;
   doc.classList.add('c4w-enhanced');
+  function checkCover(image) {
+    if (image.matches && image.matches('img[data-c4w-cover]') && !image.naturalWidth) {
+      image.closest('.c4w-dataset-cover').classList.add('is-unavailable');
+    }
+  }
+  document.addEventListener('error', function (event) { checkCover(event.target); }, true);
+  document.querySelectorAll('img[data-c4w-cover]').forEach(function (image) {
+    if (image.complete) checkCover(image);
+  });
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Escape closes the open menus.

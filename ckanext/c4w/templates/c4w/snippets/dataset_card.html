@@ -5,13 +5,7 @@
 #}
 {% import 'c4w/macros/ui.html' as ui with context %}
 <article class="c4w-card c4w-card--dataset">
-  <a class="c4w-card__link" href="{{ h.c4w_url('dataset_detail', slug=dataset.slug) }}">
-    <div class="c4w-card__media c4w-card__media--dataset" aria-hidden="true">
-      <span class="c4w-card__glyph">
-        {% if dataset.processing_status == 'ready' %}{{ ui.icon('chart') }} {{ _('Dashboard') }}{% else %}{{ ui.icon('database') }} {{ _('Data') }}{% endif %}
-      </span>
-    </div>
-  </a>
+  {% snippet 'c4w/snippets/dataset_cover.html', dataset=dataset, card=true %}
   <div class="c4w-card__body">
     <h2 class="c4w-card__title">
       <a href="{{ h.c4w_url('dataset_detail', slug=dataset.slug) }}">{{ dataset.title }}</a>

@@ -16,6 +16,10 @@
 
 {% block detail_title %}{{ dataset.title }}{% endblock %}
 
+{% block detail_header_media %}
+  {% snippet 'c4w/snippets/dataset_cover.html', dataset=dataset, card=false %}
+{% endblock %}
+
 {% block detail_meta %}
   {% if not dataset.approved %}
     <span class="c4w-badge c4w-badge--pending">{{ _('Awaiting review') }}</span>
