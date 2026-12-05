@@ -77,7 +77,7 @@
     </section>
   {% endif %}
 
-  {% if project.aim %}
+  {% if project.aim and project.aim|trim != project.description|default('', true)|trim %}
     <section><h2>{{ _('Aim') }}</h2>{{ rich(project.aim) }}</section>
   {% endif %}
 

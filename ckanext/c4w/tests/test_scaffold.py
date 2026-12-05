@@ -529,7 +529,16 @@ def test_every_card_uses_the_media_macro_or_a_fixed_media_box():
         text = _read('templates', 'c4w', 'snippets', name)
         assert 'ui.card_media(' in text, name
     dataset = _read('templates', 'c4w', 'snippets', 'dataset_card.html')
-    assert 'c4w-card__media--dataset' in dataset
+    assert "'c4w/snippets/dataset_cover.html', dataset=dataset, card=true" in dataset
+    from jinja2 import Environment, FileSystemLoader
+    from types import SimpleNamespace
+    env = Environment(loader=FileSystemLoader(str(PKG / 'templates')), autoescape=True)
+    cover = env.get_template('c4w/snippets/dataset_cover.html')
+    context = dict(dataset={'title': 'Example', 'slug': 'sample', 'project_cover': None},
+                   h=SimpleNamespace(c4w_url=lambda *a, **kw: '/sample'), _=lambda text: text)
+    tile = cover.render(card=True, **context)
+    assert 'c4w-card__media--dataset' in tile and '<img' not in tile
+    assert not cover.render(card=False, **context).strip()
 
 
 def test_translated_template_placeholders_receive_values():

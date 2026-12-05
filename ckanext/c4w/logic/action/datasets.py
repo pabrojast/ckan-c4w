@@ -151,6 +151,7 @@ def _dictize(row, context, detail=True):
     ).order_by((project.id == row.project_id).desc(), project.name, project.id).all()
     out['projects'] = [db.entity_dictize('project', item)
                        for item in _common.public_only('project', candidates)]
+    out['project_cover'] = _project_cover(out['projects'])
     out['project'] = next((item for item in out['projects']
                            if item['id'] == row.project_id), None)
     return out
@@ -177,7 +178,53 @@ def c4w_dataset_show(context, data_dict):
     return _dictize(row, context)
 
 
-c4w_dataset_list = _common.make_list(_spec, 'c4w_dataset_list')
+def _project_cover(projects):
+    """Use the first illustrated public project, retaining the chosen image's credit."""
+    for project in projects:
+        for slot in ('image3', 'image1', 'image2'):
+            url = project.get(slot + '_url')
+            if url:
+                return dict(url=url, credit=project.get(slot + '_credit'),
+                            is_logo=slot == 'image2', name=project['name'],
+                            slug=project['slug'])
+    return None
+
+
+@tk.side_effect_free
+def c4w_dataset_list(context, data_dict):
+    from collections import defaultdict
+    from ckan.model.meta import Session
+
+    tk.check_access('c4w_dataset_list', context, data_dict)
+    listing = q.build_listing(_spec(), data_dict or {})
+    rows = listing['results']
+    if not rows:
+        return listing
+
+    # Batch both relationships for this page. The primary project takes
+    # precedence, then shared projects in the same order as the detail view.
+    links = db.c4w_dataset_project_link
+    shared = defaultdict(list)
+    ids = {row['id'] for row in rows}
+    project_ids = {row['project_id'] for row in rows if row.get('project_id')}
+    project = db.C4wProject
+    for dataset_id, project_id in (Session.query(links.c.dataset_id, project.id)
+                                   .join(project, project.id == links.c.project_id)
+                                   .filter(links.c.dataset_id.in_(ids))
+                                   .order_by(project.name, project.id)):
+        shared[dataset_id].append(project_id)
+        project_ids.add(project_id)
+    fields = (project.id, project.name, project.slug, project.image1_url,
+              project.image1_credit, project.image2_url, project.image2_credit,
+              project.image3_url, project.image3_credit)
+    visible = {p.id: p._asdict() for p in q._public_filter(
+        Session.query(*fields).filter(project.id.in_(project_ids)), project)}
+    for row in rows:
+        ordered = [row.get('project_id')] + shared[row['id']]
+        row['project_cover'] = _project_cover(visible[i] for i in ordered if i in visible)
+    return listing
+
+
 c4w_dataset_facets = _common.make_facets(
     _spec, 'c4w_dataset_facets', orderings=constants.DATASET_ORDERINGS)
 

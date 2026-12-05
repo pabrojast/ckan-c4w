@@ -18,6 +18,7 @@
        back_endpoint='dataset_list', back_label=_('Data'), title=dataset.title %}
 
     <header class="c4w-pagehead c4w-pagehead--dashboard">
+      {% snippet 'c4w/snippets/dataset_cover.html', dataset=dataset, card=false %}
       <div>
         <h1>{{ dataset.title }}</h1>
         <p class="c4w-listing__count">

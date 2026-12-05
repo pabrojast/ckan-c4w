@@ -139,16 +139,6 @@
   min-width: 0;
 }
 
-.c4w-dash__title {
-  margin: 0;
-  color: var(--dash-ink);
-  font-family: var(--dash-serif);
-  font-size: 1.3rem;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-
 .c4w-dash__count {
   color: var(--dash-muted) !important;
   font-size: 0.85rem !important;
@@ -156,10 +146,8 @@
 }
 
 .c4w-dash__credit {
-  max-width: 28rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: min(100%, 36rem);
+  overflow-wrap: anywhere;
   color: var(--dash-muted);
   font-size: 0.82rem;
   text-decoration: none;
@@ -682,10 +670,6 @@
   .c4w-dash__status {
     padding-left: 0.9rem;
     padding-right: 0.9rem;
-  }
-
-  .c4w-dash__credit {
-    display: none;
   }
 
   .c4w-dash__status {

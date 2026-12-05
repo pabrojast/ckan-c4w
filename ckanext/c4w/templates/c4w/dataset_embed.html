@@ -18,7 +18,8 @@
     html.c4w-embed, html.c4w-embed body { background: var(--c4w-white, #fff); min-height: 100%; }
     .c4w-embed__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
       padding: 0.45rem 0.9rem; border-bottom: 1px solid var(--c4w-rule, #C5D5E0); font-size: 0.85rem; }
-    .c4w-embed__bar strong { font-weight: 600; }
+    .c4w-embed__bar { flex-wrap: wrap; overflow-wrap: anywhere; }
+    .c4w-embed__bar h1 { flex: 1 1 15rem; min-width: 0; margin: 0; font-size: 1rem; font-weight: 600; }
     .c4w-embed__bar img { height: 22px; }
     .c4w-embed__body { padding: 0.6rem 0.9rem 0.9rem; }
   </style>
@@ -28,7 +29,7 @@
     <a href="{{ h.url_for('c4w.index', qualified=True) }}" target="_blank" rel="noopener">
       <img src="{{ h.url_for_static('/c4w/img/Citizens4Water_Horizontal.svg') }}" alt="Citizens4Water">
     </a>
-    <strong>{{ dataset.title }}</strong>
+    <h1>{{ dataset.title }}</h1>
     <a href="{{ h.url_for('c4w.dataset_detail', slug=dataset.slug, qualified=True) }}" target="_blank" rel="noopener">{{ _('Open in Citizens4Water') }}</a>
   </div>
   <div class="c4w-embed__body">
