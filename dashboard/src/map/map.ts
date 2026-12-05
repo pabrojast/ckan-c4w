@@ -92,7 +92,7 @@ export function createMap(container: HTMLElement, options: MapOptions): MapHandl
   function toCollection(items: SiteValue[]): FeatureCollection {
     return {
       type: "FeatureCollection",
-      features: items.map((item) => ({
+      features: items.filter(item => sites.lat[item.site] != null && sites.lon[item.site] != null).map((item) => ({
         type: "Feature" as const,
         geometry: {
           type: "Point" as const,
@@ -145,7 +145,7 @@ export function createMap(container: HTMLElement, options: MapOptions): MapHandl
     const country = i18n.countryName(sites.country[site]);
     const kicker = [country, name ? sites.id[site] : null].filter(Boolean).join(" · ");
     popup
-      .setLngLat([sites.lon[site], sites.lat[site]])
+      .setLngLat([sites.lon[site]!, sites.lat[site]!])
       .setHTML(
         `<article class="c4w-dash-popup__card">
           <header>
@@ -321,7 +321,7 @@ export function createMap(container: HTMLElement, options: MapOptions): MapHandl
       if (!ready) return;
       const source = map.getSource("selected") as GeoJSONSource | undefined;
       if (!source) return;
-      if (site == null) {
+      if (site == null || sites.lat[site] == null || sites.lon[site] == null) {
         source.setData(EMPTY);
         return;
       }
@@ -330,7 +330,7 @@ export function createMap(container: HTMLElement, options: MapOptions): MapHandl
         features: [
           {
             type: "Feature",
-            geometry: { type: "Point", coordinates: [sites.lon[site], sites.lat[site]] },
+            geometry: { type: "Point", coordinates: [sites.lon[site]!, sites.lat[site]!] },
             properties: { s: site, v: 0, n: 0 },
           },
         ],

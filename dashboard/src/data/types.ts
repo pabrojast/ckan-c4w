@@ -78,8 +78,8 @@ export type Meta = {
 export type Sites = {
   id: string[];
   name: (string | null)[];
-  lat: number[];
-  lon: number[];
+  lat: (number | null)[];
+  lon: (number | null)[];
   country: (string | null)[];
   /** Valor (id de `DimensionMeta.values`) por sitio y dimensión; la moda. */
   dims: Record<string, (number | null)[]>;

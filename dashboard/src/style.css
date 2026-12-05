@@ -707,3 +707,6 @@
     scroll-behavior: auto !important;
   }
 }
+
+.c4w-dash.has-no-map .c4w-dash__map-pane { display: none; }
+.c4w-dash.has-no-map .c4w-dash__workspace { grid-template-columns: minmax(0, 1fr); }

@@ -129,8 +129,8 @@ class _Reader(object):
     def __init__(self, spec, header):
         index = _header_index(header, spec)
         site = spec['site']
-        self.lat = _column(index, site['lat'], 'site.lat')
-        self.lon = _column(index, site['lon'], 'site.lon')
+        self.lat = _column(index, site['lat'], 'site.lat', required=not site.get('allow_unlocated'))
+        self.lon = _column(index, site['lon'], 'site.lon', required=not site.get('allow_unlocated'))
         self.site_id = _column(index, site['id'], 'site.id', required=False)
         self.site_name = _column(index, site['name'], 'site.name', required=False)
         self.country = _column(index, site['country'], 'site.country', required=False)
@@ -220,6 +220,10 @@ def ingest(paths, spec, workdir, limits, progress=None):
     def site_for(site_key, lat, lon, name, country):
         idx = result.site_index.get(site_key)
         if idx is not None:
+            if lat is None or result.sites[idx]['lat'] is not None:
+                return idx
+            result.sites[idx].update(lat=lat, lon=lon)
+            extend_bounds(lat, lon)
             return idx
         if len(result.sites) >= max_sites:
             raise LimitExceeded(
@@ -230,13 +234,17 @@ def ingest(paths, spec, workdir, limits, progress=None):
                              'lat': lat, 'lon': lon, 'country': country,
                              'dims': {}})
         site_dims.append({key: collections.Counter() for key in dim_keys})
+        if lat is not None:
+            extend_bounds(lat, lon)
+        return idx
+
+    def extend_bounds(lat, lon):
         if result.bbox is None:
             result.bbox = [lon, lat, lon, lat]
         else:
             b = result.bbox
             b[0] = min(b[0], lon); b[1] = min(b[1], lat)
             b[2] = max(b[2], lon); b[3] = max(b[3], lat)
-        return idx
 
     def convert(spool, raw_value, raw_unit):
         value = to_float(raw_value)
@@ -314,12 +322,15 @@ def ingest(paths, spec, workdir, limits, progress=None):
                     lat = to_float(cols.cell(row, cols.lat))
                     lon = to_float(cols.cell(row, cols.lon))
                     if lat is None or lon is None:
-                        rejected['missing_coordinates'] += 1
-                        continue
-                    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                        if not spec['site'].get('allow_unlocated'):
+                            rejected['missing_coordinates'] += 1
+                            continue
+                        lat = lon = None
+                    elif not (-90 <= lat <= 90 and -180 <= lon <= 180):
                         rejected['coordinates_out_of_range'] += 1
                         continue
-                    lat, lon = round(lat, 4), round(lon, 4)
+                    else:
+                        lat, lon = round(lat, 4), round(lon, 4)
 
                     parsed = parse_date(cols.cell(row, cols.date))
                     if parsed is None:
@@ -331,6 +342,11 @@ def ingest(paths, spec, workdir, limits, progress=None):
                     raw_id = cols.cell(row, cols.site_id).strip() if cols.site_id is not None else u''
                     if raw_id:
                         site_key = raw_id
+                    elif lat is None:
+                        if not name:
+                            rejected['missing_site'] += 1
+                            continue
+                        site_key = name
                     elif name:
                         site_key = u'%s@%s,%s' % (name, lat, lon)
                     else:

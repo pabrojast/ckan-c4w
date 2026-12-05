@@ -104,14 +104,14 @@
     </section>
   {% endif %}
 
-  {% if dataset.project or dataset.organisation %}
+  {% if dataset.projects or dataset.organisation %}
     <section>
       <h2>{{ _('Part of') }}</h2>
       <ul class="c4w-orglist">
-        {% if dataset.project %}
+        {% for project in dataset.projects %}
           <li><strong>{{ _('Project') }}:</strong>
-            <a href="{{ h.c4w_url('project_detail', slug=dataset.project.slug) }}">{{ dataset.project.name }}</a></li>
-        {% endif %}
+            <a href="{{ h.c4w_url('project_detail', slug=project.slug) }}">{{ project.name }}</a></li>
+        {% endfor %}
         {% if dataset.organisation %}
           <li><strong>{{ _('Organisation') }}:</strong>
             <a href="{{ h.c4w_url('organisation_detail', slug=dataset.organisation.slug) }}">{{ dataset.organisation.name }}</a></li>

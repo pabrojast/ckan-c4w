@@ -71,7 +71,8 @@ def test_normalise_fills_defaults_and_coerces_form_strings():
     assert spec['parameters'][1]['label'] == u'Arsénico'
     assert spec['dimensions'] == [{'key': 'body', 'column': 'body', 'label': 'body',
                                    'max_values': mapping.MAX_DIMENSION_VALUES}]
-    assert spec['filters'] == {'drop_negative': True, 'min_value': 0.5, 'max_value': None}
+    assert spec['filters'] == {'drop_negative': True, 'include_sparse_series': False,
+                               'min_value': 0.5, 'max_value': None}
 
 
 def test_normalise_drops_long_block_for_wide():

@@ -176,6 +176,29 @@ def test_generic_moderation_cannot_bypass_revision_validation(env):
         moderation.c4w_entity_moderate(env.context['admin'], dict(entity_type='project', id=draft['id'], operation='approve'))
 
 
+def test_shared_dataset_projects_respect_visibility_in_both_directions(env):
+    from ckanext.c4w.logic.action import datasets
+    primary = db.C4wProject(name='Origin', slug='origin', approved=True)
+    partner = db.C4wProject(name='Partner', slug='partner', approved=True)
+    private = db.C4wProject(name='Unpublished', slug='unpublished', approved=False)
+    env.session.add_all([primary, partner, private])
+    env.session.flush()
+    ready = db.C4wDataset(title='Shared', slug='shared', project_id=primary.id, approved=True)
+    draft = db.C4wDataset(title='Draft', slug='draft', project_id=primary.id, approved=False)
+    env.session.add_all([ready, draft])
+    env.session.flush()
+    env.session.execute(db.c4w_dataset_project_link.insert(), [
+        {'dataset_id': ready.id, 'project_id': partner.id},
+        {'dataset_id': ready.id, 'project_id': private.id},
+        {'dataset_id': draft.id, 'project_id': partner.id},
+    ])
+    env.session.commit()
+    result = datasets.c4w_dataset_show({}, {'id': ready.id})
+    assert result['project']['id'] == primary.id
+    assert [item['id'] for item in result['projects']] == [primary.id, partner.id]
+    assert [item['id'] for item in projects.c4w_project_show({}, {'id': partner.id})['datasets']] == [ready.id]
+
+
 def test_project_does_not_expose_private_datasets_or_unapproved_revision(env):
     draft = approve(env, submit(env, create(env)))
     env.session.add_all([db.C4wDataset(title='Private sample', slug='private', project_id=draft['id'], created_by='owner'),

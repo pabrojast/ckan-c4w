@@ -28,7 +28,7 @@ export type DashboardHandle = {
   destroy: () => void;
   /** Para QA y depuración en el navegador (el root guarda el handle en
    *  `__c4wDashboard`); no es API estable. */
-  debug?: { map: MapHandle; store: Store; meta: Meta; sites: Sites };
+  debug?: { map: MapHandle | null; store: Store; meta: Meta; sites: Sites };
 };
 
 const TREND_LABEL: Record<Grain, "chart.trendYear" | "chart.trendMonth" | "chart.trendDay"> = {
@@ -121,7 +121,15 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
   // el boot encima, el canvas quedaría dimensionado a cero si estuviera oculto.
   boot.hidden = true;
 
-  const map = createMap(role(root, "map"), {
+  const mappedSites = sites.lat.filter((lat, i) => lat != null && sites.lon[i] != null).length;
+  const completeMap = mappedSites === sites.id.length;
+  root.classList.toggle("has-no-map", mappedSites === 0);
+  const coverage = roleOrNull(root, "map-coverage");
+  if (coverage && !completeMap) {
+    coverage.hidden = false;
+    coverage.textContent = t("map.coverage", { mapped: formatCount(mappedSites, locale), total: formatCount(sites.id.length, locale) });
+  }
+  const map = mappedSites ? createMap(role(root, "map"), {
     sites,
     styleUrl: cfg.basemap,
     // El crédito del dataset ya está en la cabecera; aquí sólo el mapa base.
@@ -134,18 +142,18 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
       store.set({ selectedSite: site, bounds: null });
     },
     onBoundsChange(bounds) {
-      store.set({ bounds });
+      if (completeMap) store.set({ bounds });
     },
-  });
+  }) : null;
 
   const timeline = createTimeline(role<HTMLCanvasElement>(root, "chart-trend"), grain, i18n, (period, pointGrain) => {
     if (!series) return;
-    map.fitTo(valuesBySite(series, recordsInPeriod(series, records, period, grain, pointGrain)));
+    map?.fitTo(valuesBySite(series, recordsInPeriod(series, records, period, grain, pointGrain)));
   });
   const histogram = createHistogram(role<HTMLCanvasElement>(root, "chart-distribution"), i18n, (bin) => {
     if (!series) return;
     const hits = recordsInBin(series, records, meta.parameters[store.get().param].breaks, bin);
-    map.fitTo(valuesBySite(series, hits));
+    map?.fitTo(valuesBySite(series, hits));
   });
   const comparison = createComparison(role<HTMLCanvasElement>(root, "chart-comparison"), sites, i18n, (m, id) => {
     if (m.kind === "country") store.set({ country: id, selectedSite: null, bounds: null });
@@ -198,8 +206,8 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     syncFilters();
     renderLegend(param);
     renderStats(series, records, items, param);
-    map.update(items, param, refit);
-    map.select(state.selectedSite);
+    map?.update(items, param, refit);
+    map?.select(state.selectedSite);
 
     const viewing = usesView(state);
     viewChip.hidden = !viewing;
@@ -225,14 +233,14 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
 
   function onKey(event: KeyboardEvent): void {
     if (event.key !== "Escape") return;
-    map.closePopup();
+    map?.closePopup();
     if (store.get().selectedSite != null) store.clearSite();
   }
   root.addEventListener("keydown", onKey);
 
   // El mapa no se entera solo de que el contenedor cambió de tamaño (un panel
   // que se pliega, la ventana que se estrecha): se le avisa.
-  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => map.resize()) : null;
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => map?.resize()) : null;
   observer?.observe(role(root, "map"));
 
   const handle: DashboardHandle = {
@@ -244,7 +252,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
       timeline.destroy();
       histogram.destroy();
       comparison.destroy();
-      map.destroy();
+      map?.destroy();
     },
   };
   (root as HTMLElement & { __c4wDashboard?: DashboardHandle }).__c4wDashboard = handle;
