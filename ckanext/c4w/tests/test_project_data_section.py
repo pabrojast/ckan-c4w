@@ -67,6 +67,11 @@ def test_the_external_data_link_carries_its_licence():
     assert 'rel="noopener noreferrer nofollow" target="_blank"' in link.group(0)
 
 
+def test_a_doi_link_shows_the_doi():
+    html = render(data_url='https://doi.org/10.5281/zenodo.15127648')
+    assert 'DOI 10.5281/zenodo.15127648' in html and 'On doi.org' not in html
+
+
 def test_no_data_says_so_and_offers_to_add_some():
     html = render()
     assert 'No data has been linked to this project yet.' in html
