@@ -116,6 +116,18 @@ def test_process_dataset_writes_a_bundle_and_bumps_the_generation(
         next(b for b in blobs if b.name == 'sites.json').body))
     assert len(sites['lat']) == 8
 
+    measurements = sum(sum(json.loads(gzip.decompress(b.body))['samples'])
+                       for b in blobs if b.name.startswith('p/'))
+    mapped = sum(lat is not None and lon is not None for lat, lon in zip(sites['lat'], sites['lon']))
+    assert (row.measurement_count, row.mapped_site_count) == (measurements, mapped)
+    modified = row.modified
+    row.measurement_count = row.mapped_site_count = None
+    session.commit()
+    assert jobs.backfill_coverage_counts() == 1
+    assert jobs.backfill_coverage_counts() == 0
+    assert (row.measurement_count, row.mapped_site_count) == (measurements, mapped)
+    assert row.bundle_generation == 1 and row.modified == modified
+
     # A re-run writes generation 2 and drops generation 1.
     assert jobs.process_dataset(dataset.id, force=True) == u'ready'
     row = session.query(db.C4wDataset).one()

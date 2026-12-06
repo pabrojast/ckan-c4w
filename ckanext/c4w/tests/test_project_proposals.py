@@ -176,6 +176,27 @@ def test_generic_moderation_cannot_bypass_revision_validation(env):
         moderation.c4w_entity_moderate(env.context['admin'], dict(entity_type='project', id=draft['id'], operation='approve'))
 
 
+def test_dataset_coverage_order_uses_measurements_and_coordinate_fraction_before_paging(env):
+    from ckanext.c4w.logic.action.datasets import c4w_dataset_list
+
+    for name, measurements, mapped in [('Aggregate', 500, 0), ('Complete', 100, 4),
+                                       ('Partial', 100, 2), ('Unmapped', 100, 0)]:
+        env.session.add(db.C4wDataset(title=name, slug=name.lower(), approved=True,
+                                      processing_status='ready', bundle_generation=1, site_count=4,
+                                      record_count=2 if name == 'Aggregate' else 100,
+                                      measurement_count=measurements, mapped_site_count=mapped))
+    env.session.add(db.C4wDataset(title='Draft', slug='draft', approved=False, measurement_count=10000))
+    env.session.commit()
+    def titles(**params):
+        return [row['title'] for row in c4w_dataset_list({}, params)['results']]
+
+    assert titles(page_size=2) == ['Aggregate', 'Complete']
+    assert titles(page=2, page_size=2) == ['Partial', 'Unmapped']
+    assert titles(q='Partial') == ['Partial']
+    assert titles(order='title') == ['Aggregate', 'Complete', 'Partial', 'Unmapped']
+    assert c4w_dataset_list({}, {})['order'] == 'coverage'
+
+
 def test_shared_dataset_projects_respect_visibility_in_both_directions(env):
     from ckanext.c4w.logic.action import datasets
     primary = db.C4wProject(name='Origin', slug='origin', approved=True)

@@ -534,6 +534,7 @@ DATASET_TERM_VOCABULARIES = (
 )
 
 DATASET_ORDERINGS = (
+    ('coverage', 'Data coverage'),
     ('modified', 'Most Recent Updated'),
     ('title', 'A-Z'),
     ('created', 'Most Recent Created'),

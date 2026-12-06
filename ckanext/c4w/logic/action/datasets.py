@@ -23,6 +23,7 @@ import datetime
 import json
 import logging
 
+import sqlalchemy as sa
 import ckan.plugins.toolkit as tk
 
 from ckanext.c4w import constants, db
@@ -41,6 +42,16 @@ ENTITY = 'dataset'
 # --------------------------------------------------------------------------- #
 # Listing spec and reads
 # --------------------------------------------------------------------------- #
+
+def _coverage_order(model):
+    measurements = sa.func.coalesce(model.measurement_count, model.record_count, 0)
+    sites = sa.func.coalesce(model.site_count, 0)
+    mapped_fraction = sa.func.coalesce(
+        sa.cast(model.mapped_site_count, sa.Float) / sa.func.nullif(sites, 0), 0)
+    score = (measurements + sites) * (1 + 0.25 * mapped_fraction)
+    ready = sa.case([(sa.and_(model.processing_status == 'ready', model.bundle_generation > 0), 1)], else_=0)
+    return [ready.desc(), score.desc(), measurements.desc(), sites.desc(), model.title.asc(), model.id.asc()]
+
 
 def _spec():
     db.ensure_mappers()
@@ -61,6 +72,7 @@ def _spec():
             'technology_used',
         ),
         orderings={
+            'coverage': _coverage_order,
             'modified': lambda m: [m.modified.desc().nullslast(),
                                    m.title.asc()],
             'created': lambda m: [m.created.desc().nullslast(),
@@ -70,7 +82,7 @@ def _spec():
             'featured': lambda m: [m.featured.desc(),
                                    m.modified.desc().nullslast()],
         },
-        default_order='modified',
+        default_order='coverage',
         page_size=constants.PAGE_SIZE,
         defer_columns=('mapping_json',),
     )

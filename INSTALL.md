@@ -100,6 +100,10 @@ ckan -c /srv/app/production.ini c4w process-dataset <slug>    # one, inline, now
 ckan -c /srv/app/production.ini c4w dataset-report <slug> --dump-bundle /tmp/b
 ```
 
+When upgrading an existing catalogue, run `ckan -c /srv/app/production.ini c4w backfill-dataset-coverage`
+once to populate the coverage ranking from the stored dashboard bundles. Subsequent
+processing maintains the measurement and mapped-site counts automatically.
+
 A cron entry calling `process-pending` is enough on a deployment without a
 jobs worker. A reviewer can also press **Process** in the queue, which uses
 the same inline/queued rule.

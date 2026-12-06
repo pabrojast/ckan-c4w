@@ -131,15 +131,18 @@ Periods are compact integers by grain: `2019` (year), `201903` (month),
 
 - Parameter select (grouped by family), country select, one select per
   dimension, period range (`number` / `month` / `date` inputs by grain,
-  clamped to the parameter's range), site chip.
+  clamped to the parameter's range), and a paginated site picker searchable by name
+  or identifier. The picker includes sites without coordinates and applies to
+  the charts, summary and filtered CSV.
 - Map: clustered points coloured by `step` over the breaks; cluster colour is
   the mean of medians; selection ring; popup with median / periods / samples
   and "Show only this site"; legend tube; view chip; empty banner.
 - Charts (Chart.js, `animation: false`, single series so no legend box):
   trend (median per period, automatically coarsened day→month→year above
   400 points), distribution (histogram over the bins, RAMP colours),
-  comparison (by country, else by the first dimension, else hidden). All
-  three click through to the map.
+  comparison (by country, else by the first dimension, else hidden). The
+  trend and distribution panels can focus matching points on a map when
+  available. The comparison panel filters by the selected group.
 - From zoom ≥ 4 the charts follow the map viewport.
 - KPI strip: sites · site-periods · measurements · median · maximum.
 - Download CSV of the filtered slice:
