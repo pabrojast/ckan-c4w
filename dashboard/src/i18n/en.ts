@@ -5,7 +5,7 @@ export const en = {
   "boot.missingDetail": "The data bundle could not be read. If the dataset was just uploaded, it may still be processing.",
   "boot.errorTitle": "Could not load the parameter",
 
-  "mast.count": "{sites} sites · {records} records",
+  "mast.count": "Dataset total · {sites} sites · {records} records",
   "mast.source": "Source",
 
   "filter.aria": "Filters",
@@ -16,6 +16,16 @@ export const en = {
   "filter.to": "To",
   "filter.all": "All",
   "filter.site": "Site",
+  "filter.allSites": "All sites",
+  "filter.findSite": "Search by name or ID",
+  "filter.siteRange": "{first}–{last} of {total}",
+  "filter.noSites": "No matching sites",
+  "filter.prevSites": "Previous sites",
+  "filter.nextSites": "Next sites",
+  "chart.siteCount": "{n} sites",
+  "chart.oneSite": "1 site",
+  "map.noCoordinates": "Coordinates are unavailable. Choose a site to explore its measurements.",
+  "chart.filterGroup": "Click to filter this group",
   "filter.clearSite": "Clear site",
   "filter.loading": "Loading parameter…",
 

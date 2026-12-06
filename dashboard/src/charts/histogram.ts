@@ -14,7 +14,7 @@ export type HistogramHandle = {
 export function createHistogram(
   canvas: HTMLCanvasElement,
   i18n: I18n,
-  onPick: (bin: number) => void,
+  onPick?: (bin: number) => void,
 ): HistogramHandle {
   let chart: Chart<"bar"> | null = null;
   const { locale, t } = i18n;
@@ -33,14 +33,14 @@ export function createHistogram(
             callbacks: {
               title: (items) => `${String(items[0]?.label ?? "")} ${param.unit}`.trim(),
               label: (item) => t("chart.tooltipCount", { n: formatCount(item.parsed.y ?? 0, locale) }),
-              footer: () => t("chart.clickMap"),
+              footer: () => onPick ? t("chart.clickMap") : "",
             },
           },
         },
         onClick: (_event: ChartEvent, elements: ActiveElement[]) => {
-          if (elements.length) onPick(elements[0].index);
+          if (elements.length) onPick?.(elements[0].index);
         },
-        onHover: pointerOnHover,
+        onHover: onPick ? pointerOnHover : undefined,
         scales: {
           x: {
             grid: { display: false },

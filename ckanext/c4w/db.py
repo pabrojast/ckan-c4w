@@ -456,6 +456,8 @@ c4w_dataset_table = Table(
     # succeeds, so a failed re-run leaves the previous dashboard in place.
     Column('bundle_generation', types.Integer, default=0),
     Column('record_count', types.Integer),
+    Column('measurement_count', types.BigInteger),
+    Column('mapped_site_count', types.Integer),
     Column('site_count', types.Integer),
     Column('parameter_count', types.Integer),
     # The column-mapping spec, JSON. Owner-only in the dictized row.
@@ -868,6 +870,8 @@ def ensure_mappers():
 #
 # Tuples are (table_name, column_name, column_sql_type).
 _AUTO_HEAL_COLUMNS = [
+    ('c4w_dataset', 'measurement_count', 'BIGINT'),
+    ('c4w_dataset', 'mapped_site_count', 'INTEGER'),
     ('c4w_project_claim', 'working_copy', 'TEXT'),
     ('c4w_project_claim', 'draft_version', 'INTEGER DEFAULT 0'),
     ('c4w_project', 'completeness_score', 'INTEGER NOT NULL DEFAULT 0'),

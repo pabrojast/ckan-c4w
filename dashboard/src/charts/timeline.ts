@@ -16,7 +16,7 @@ export function createTimeline(
   canvas: HTMLCanvasElement,
   grain: Grain,
   i18n: I18n,
-  onPick: (period: number, pointGrain: Grain) => void,
+  onPick?: (period: number, pointGrain: Grain) => void,
 ): TimelineHandle {
   let chart: Chart<"line"> | null = null;
   const { locale, t } = i18n;
@@ -44,14 +44,14 @@ export function createTimeline(
                   value: `${formatNumber(item.parsed.y ?? 0, locale)} ${param.unit}`.trim(),
                   n: formatCount(counts[item.dataIndex] ?? 0, locale),
                 }),
-              footer: () => t("chart.clickMap"),
+              footer: () => onPick ? t("chart.clickMap") : "",
             },
           },
         },
         onClick: (_event: ChartEvent, elements: ActiveElement[]) => {
-          if (elements.length) onPick(periods[elements[0].index], pointGrain);
+          if (elements.length) onPick?.(periods[elements[0].index], pointGrain);
         },
-        onHover: pointerOnHover,
+        onHover: onPick ? pointerOnHover : undefined,
         scales: {
           x: {
             grid: { display: false },

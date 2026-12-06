@@ -233,6 +233,8 @@ def build(result, spec, dataset_meta, options=None):
 
     summary = {
         'record_count': meta['records'],
+        'measurement_count': sum(p['measurements'] for p in parameters),
+        'mapped_site_count': sum(s['lat'] is not None and s['lon'] is not None for s in sites),
         'site_count': len(sites),
         'parameter_count': len(parameters),
         'bbox': [_sig(v, 7) for v in result.bbox] if result.bbox else None,

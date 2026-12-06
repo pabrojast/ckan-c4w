@@ -37,7 +37,8 @@
   <div class="c4w-dataset-card__footer">
     {% if dataset.record_count is number or dataset.site_count is number or dataset.parameter_count is number %}
       <dl class="c4w-dataset-card__metrics">
-        {% for label, value in [(_('Records'), dataset.record_count), (_('Sites'), dataset.site_count), (_('Parameters'), dataset.parameter_count)] if value is number %}
+        {% set observations = (_('Measurements'), dataset.measurement_count) if dataset.measurement_count is number else (_('Records'), dataset.record_count) %}
+        {% for label, value in [observations, (_('Sites'), dataset.site_count), (_('Mapped sites'), dataset.mapped_site_count), (_('Parameters'), dataset.parameter_count)] if value is number %}
           <div><dt>{{ label }}</dt><dd>{{ h.c4w_number(value) }}</dd></div>
         {% endfor %}
       </dl>

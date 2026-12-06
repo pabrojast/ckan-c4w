@@ -19,9 +19,6 @@ export function bindFilters(root: HTMLElement, meta: Meta, sites: Sites, store: 
   const dimsHost = role(root, "dimensions");
   const fromInput = role<HTMLInputElement>(root, "period-from");
   const toInput = role<HTMLInputElement>(root, "period-to");
-  const siteChip = role(root, "site-chip");
-  const siteLabel = role(root, "site-chip-label");
-  const siteClear = role<HTMLButtonElement>(root, "site-clear");
 
   // ---- parámetro: agrupado por familia cuando el dataset la declara -------
   const hasFamilies = meta.parameters.some((p) => p.family);
@@ -109,9 +106,6 @@ export function bindFilters(root: HTMLElement, meta: Meta, sites: Sites, store: 
     const { periodFrom } = store.get();
     store.set({ periodTo: value, periodFrom: value < periodFrom ? value : periodFrom });
   });
-  siteClear.addEventListener("click", () => {
-    store.clearSite();
-  });
 
   return function sync(): void {
     const state = store.get();
@@ -132,8 +126,5 @@ export function bindFilters(root: HTMLElement, meta: Meta, sites: Sites, store: 
     toInput.max = hi;
     fromInput.value = periodToInput(state.periodFrom, grain);
     toInput.value = periodToInput(state.periodTo, grain);
-    const site = state.selectedSite;
-    siteChip.hidden = site == null;
-    if (site != null) siteLabel.textContent = sites.name[site] || sites.id[site];
   };
 }

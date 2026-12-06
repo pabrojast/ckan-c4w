@@ -70,7 +70,7 @@ export function createComparison(
                   value: `${formatNumber(item.parsed.x ?? 0, locale)} ${param.unit}`.trim(),
                   sites: formatCount(rows[item.dataIndex]?.sites ?? 0, locale),
                 }),
-              footer: () => t("chart.clickMap"),
+              footer: () => t("chart.filterGroup"),
             },
           },
         },

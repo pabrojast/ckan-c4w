@@ -18,6 +18,7 @@ dashboard being viewed during a re-run keeps reading a whole bundle.
 import datetime
 import gzip
 import hashlib
+import json
 import logging
 import shutil
 import tempfile
@@ -245,6 +246,8 @@ def _store_bundle(row, result):
     summary = result.summary
     row.bundle_generation = generation
     row.record_count = summary.get('record_count')
+    row.measurement_count = summary['measurement_count']
+    row.mapped_site_count = summary['mapped_site_count']
     row.site_count = summary.get('site_count')
     row.parameter_count = summary.get('parameter_count')
     bbox = summary.get('bbox')
@@ -278,6 +281,37 @@ def _store_bundle(row, result):
              db.C4wDashboardBundle.generation < generation)
      .delete(synchronize_session=False))
     Session.commit()
+
+
+def backfill_coverage_counts():
+    """Read existing published generations without rebuilding their observations."""
+    from ckan.model.meta import Session
+    from sqlalchemy import or_
+
+    model = db.C4wDataset
+    db.ensure_mappers()
+    missing = or_(model.measurement_count.is_(None), model.mapped_site_count.is_(None))
+    ids = Session.query(model.id).filter(model.bundle_generation > 0, missing).all()
+    updated = 0
+    for (dataset_id,) in ids:
+        # Serialize with publishing a new generation. Each dataset is independently retryable.
+        row = Session.query(model).filter(model.id == dataset_id, missing).with_for_update().first()
+        if row is not None and row.bundle_generation:
+            blobs = Session.query(db.C4wDashboardBundle.body).filter_by(
+                dataset_id=row.id, generation=row.bundle_generation)
+
+            def read(name):
+                return json.loads(gzip.decompress(blobs.filter_by(name=name).one()[0]))
+
+            meta, sites = read('meta.json'), read('sites.json')
+            row.measurement_count = sum(
+                p['measurements'] if 'measurements' in p else sum(read('p/%d.json' % i)['samples'])
+                for i, p in enumerate(meta['parameters']))
+            row.mapped_site_count = sum(lat is not None and lon is not None
+                                        for lat, lon in zip(sites['lat'], sites['lon']))
+            updated += 1
+        Session.commit()
+    return updated
 
 
 def _num(value):

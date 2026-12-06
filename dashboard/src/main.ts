@@ -17,6 +17,7 @@ import { createMap, type MapHandle } from "./map/map";
 import { createTimeline } from "./charts/timeline";
 import { createHistogram } from "./charts/histogram";
 import { createComparison } from "./charts/comparison";
+import { bindSitePicker } from "./ui/site-picker";
 import { bindFilters } from "./ui/filters";
 import { bindLegend } from "./ui/legend";
 import { bindStats } from "./ui/stats";
@@ -127,7 +128,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
   const coverage = roleOrNull(root, "map-coverage");
   if (coverage && !completeMap) {
     coverage.hidden = false;
-    coverage.textContent = t("map.coverage", { mapped: formatCount(mappedSites, locale), total: formatCount(sites.id.length, locale) });
+    coverage.textContent = mappedSites === 0 ? t("map.noCoordinates") : t("map.coverage", { mapped: formatCount(mappedSites, locale), total: formatCount(sites.id.length, locale) });
   }
   const map = mappedSites ? createMap(role(root, "map"), {
     sites,
@@ -146,15 +147,20 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     },
   }) : null;
 
-  const timeline = createTimeline(role<HTMLCanvasElement>(root, "chart-trend"), grain, i18n, (period, pointGrain) => {
+  const sitePicker = bindSitePicker(root, sites, i18n, site => {
+    map?.closePopup();
+    store.set({ selectedSite: site, bounds: null });
+  });
+
+  const timeline = createTimeline(role<HTMLCanvasElement>(root, "chart-trend"), grain, i18n, map ? (period, pointGrain) => {
     if (!series) return;
     map?.fitTo(valuesBySite(series, recordsInPeriod(series, records, period, grain, pointGrain)));
-  });
-  const histogram = createHistogram(role<HTMLCanvasElement>(root, "chart-distribution"), i18n, (bin) => {
+  } : undefined);
+  const histogram = createHistogram(role<HTMLCanvasElement>(root, "chart-distribution"), i18n, map ? (bin) => {
     if (!series) return;
     const hits = recordsInBin(series, records, meta.parameters[store.get().param].breaks, bin);
     map?.fitTo(valuesBySite(series, hits));
-  });
+  } : undefined);
   const comparison = createComparison(role<HTMLCanvasElement>(root, "chart-comparison"), sites, i18n, (m, id) => {
     if (m.kind === "country") store.set({ country: id, selectedSite: null, bounds: null });
     else if (m.kind === "dimension") {
@@ -165,6 +171,9 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
   let prevParam = -1;
   let prevCountry: string | null = null;
   let prevDims = "";
+  let prevSite: number | null = null;
+  let prevFrom = -1;
+  let prevTo = -1;
   let renderToken = 0;
 
   async function render(): Promise<void> {
@@ -193,19 +202,31 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     // Reencuadrar sólo cuando cambia lo que define la extensión geográfica.
     // `prevParam` arranca en -1, así que el primer render siempre reencuadra.
     const dimsKey = JSON.stringify(state.dims);
-    const refit = state.param !== prevParam || state.country !== prevCountry || dimsKey !== prevDims;
+    const scopeChanged = state.param !== prevParam || state.country !== prevCountry || dimsKey !== prevDims;
+    const refreshSites = scopeChanged || state.periodFrom !== prevFrom || state.periodTo !== prevTo;
+    const refit = scopeChanged || state.selectedSite !== prevSite;
+    prevSite = state.selectedSite;
+    prevFrom = state.periodFrom;
+    prevTo = state.periodTo;
     prevParam = state.param;
     prevCountry = state.country;
     prevDims = dimsKey;
 
     const mapRecords = filterRecords(series, sites, state, false);
+    let eligible: Set<number> | undefined;
+    if (refreshSites) {
+      const rows = state.selectedSite === null ? mapRecords : filterRecords(series, sites, {...state, selectedSite: null}, false);
+      eligible = new Set(rows.map(i => series!.site[i]));
+    }
+    sitePicker.sync(state.selectedSite, eligible);
     const items = valuesBySite(series, mapRecords);
     // Los gráficos siguen al encuadre; el mapa no, o se filtraría a sí mismo.
     records = filterRecords(series, sites, refit ? { ...state, bounds: null } : state, true);
 
     syncFilters();
     renderLegend(param);
-    renderStats(series, records, items, param);
+    const siteCount = !refit && usesView(state) ? new Set(records.map(i => series!.site[i])).size : items.length;
+    renderStats(series, records, siteCount, param);
     map?.update(items, param, refit);
     map?.select(state.selectedSite);
 
@@ -219,8 +240,14 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
 
     if (records.length > 0) {
       const pointGrain = timeline.render(series, records, param);
-      if (trendSubtitle) trendSubtitle.textContent = t(TREND_LABEL[pointGrain]);
+      if (trendSubtitle) {
+        const scope = state.selectedSite !== null ? sitePicker.label(state.selectedSite)
+          : siteCount === 1 ? t("chart.oneSite") : t("chart.siteCount", {n: formatCount(siteCount, locale)});
+        trendSubtitle.textContent = `${t(TREND_LABEL[pointGrain])} · ${scope}`;
+      }
       histogram.render(series, records, param);
+    } else if (trendSubtitle) {
+      trendSubtitle.textContent = "";
     }
     const result = comparison.render(series, records, param, mode);
     panelComparison.classList.toggle("is-empty", result.empty || records.length === 0);

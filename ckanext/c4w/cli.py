@@ -492,6 +492,13 @@ def content_admin(username, grant, actor, apply):
     click.echo('%s C4W content admin %s: %s' % ('Applied' if apply else 'Preview',
                                                'grant' if grant else 'revocation', user.name))
 
+@c4w.command('backfill-dataset-coverage')
+def backfill_dataset_coverage():
+    """Populate catalogue measurement and coordinate counts from existing dashboard bundles."""
+    from ckanext.c4w.data.jobs import backfill_coverage_counts
+    click.echo('Updated %d datasets.' % backfill_coverage_counts())
+
+
 @c4w.command('recalculate-project-scores')
 def recalculate_project_scores():
     """Rebuild the stored public-profile ranking, including existing projects."""

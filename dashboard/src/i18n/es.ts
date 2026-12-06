@@ -7,7 +7,7 @@ export const es: Record<MessageKey, string> = {
   "boot.missingDetail": "No se pudo leer el paquete de datos. Si el dataset se acaba de subir, puede que aún se esté procesando.",
   "boot.errorTitle": "No se pudo cargar el parámetro",
 
-  "mast.count": "{sites} sitios · {records} registros",
+  "mast.count": "Total del conjunto · {sites} sitios · {records} registros",
   "mast.source": "Fuente",
 
   "filter.aria": "Filtros",
@@ -18,6 +18,16 @@ export const es: Record<MessageKey, string> = {
   "filter.to": "Hasta",
   "filter.all": "Todos",
   "filter.site": "Sitio",
+  "filter.allSites": "Todos los sitios",
+  "filter.findSite": "Buscar por nombre o ID",
+  "filter.siteRange": "{first}–{last} de {total}",
+  "filter.noSites": "Ningún sitio coincide",
+  "filter.prevSites": "Sitios anteriores",
+  "filter.nextSites": "Sitios siguientes",
+  "chart.siteCount": "{n} sitios",
+  "chart.oneSite": "1 sitio",
+  "map.noCoordinates": "Sin coordenadas disponibles. Elige un sitio para explorar sus mediciones.",
+  "chart.filterGroup": "Haz clic para filtrar este grupo",
   "filter.clearSite": "Quitar sitio",
   "filter.loading": "Cargando parámetro…",
 

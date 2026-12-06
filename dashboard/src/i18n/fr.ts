@@ -7,7 +7,7 @@ export const fr: Record<MessageKey, string> = {
   "boot.missingDetail": "Le paquet de données n'a pas pu être lu. Si le jeu de données vient d'être envoyé, il est peut-être encore en traitement.",
   "boot.errorTitle": "Impossible de charger le paramètre",
 
-  "mast.count": "{sites} sites · {records} enregistrements",
+  "mast.count": "Total du jeu de données · {sites} sites · {records} enregistrements",
   "mast.source": "Source",
 
   "filter.aria": "Filtres",
@@ -18,6 +18,16 @@ export const fr: Record<MessageKey, string> = {
   "filter.to": "Au",
   "filter.all": "Tous",
   "filter.site": "Site",
+  "filter.allSites": "Tous les sites",
+  "filter.findSite": "Rechercher par nom ou identifiant",
+  "filter.siteRange": "{first}–{last} sur {total}",
+  "filter.noSites": "Aucun site correspondant",
+  "filter.prevSites": "Sites précédents",
+  "filter.nextSites": "Sites suivants",
+  "chart.siteCount": "{n} sites",
+  "chart.oneSite": "1 site",
+  "map.noCoordinates": "Coordonnées indisponibles. Choisissez un site pour explorer ses mesures.",
+  "chart.filterGroup": "Cliquez pour filtrer ce groupe",
   "filter.clearSite": "Retirer le site",
   "filter.loading": "Chargement du paramètre…",
 

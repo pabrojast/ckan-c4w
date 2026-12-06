@@ -62,6 +62,22 @@
             <span data-i18n="filter.country">Country</span>
             <select data-role="country"></select>
           </label>
+          <div class="c4w-dash__field c4w-dash__site">
+            <span aria-hidden="true" data-i18n="filter.site">Site</span>
+            <details data-role="site-picker">
+              <summary><span class="c4w-sr-only" data-i18n="filter.site">Site</span> <span data-role="site-value" data-i18n="filter.allSites">All sites</span></summary>
+              <div class="c4w-dash__site-menu">
+                <label><span data-i18n="filter.findSite">Search by name or ID</span><input type="search" data-role="site-search"></label>
+                <button type="button" data-role="site-all" data-i18n="filter.allSites">All sites</button>
+                <div class="c4w-dash__site-options" data-role="site-options"></div>
+                <div class="c4w-dash__site-pages">
+                  <span role="status" data-role="site-range"></span>
+                  <button type="button" data-role="site-prev" data-i18n-aria="filter.prevSites" aria-label="Previous sites">‹</button>
+                  <button type="button" data-role="site-next" data-i18n-aria="filter.nextSites" aria-label="Next sites">›</button>
+                </div>
+              </div>
+            </details>
+          </div>
           <div class="c4w-dash__dims" data-role="dimensions"></div>
           <div class="c4w-dash__period" role="group" aria-label="Period" data-i18n-aria="filter.period">
             <label class="c4w-dash__field c4w-dash__field--period">
@@ -73,11 +89,6 @@
               <span data-i18n="filter.to">To</span>
               <input data-role="period-to" type="text">
             </label>
-          </div>
-          <div class="c4w-dash__chip" data-role="site-chip" hidden>
-            <span class="c4w-dash__chip-kicker" data-i18n="filter.site">Site</span>
-            <span data-role="site-chip-label"></span>
-            <button type="button" data-role="site-clear" aria-label="Clear site" data-i18n-aria="filter.clearSite">&times;</button>
           </div>
         </form>
 

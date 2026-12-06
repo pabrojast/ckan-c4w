@@ -6,6 +6,9 @@
 {% block listing_search_label %}{{ _('Search data') }}{% endblock %}
 
 {% block listing_cards %}
+  {% if listing.order == 'coverage' %}
+    <p class="c4w-listing__count">{{ _('Ranked by measurements, number of sites and the proportion of sites with coordinates.') }}</p>
+  {% endif %}
   <div class="c4w-dataset-list">
     {% for dataset in listing.results %}
       {% snippet 'c4w/snippets/dataset_card.html', dataset=dataset %}
