@@ -239,11 +239,11 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     panelDistribution.classList.toggle("is-empty", records.length === 0);
 
     if (records.length > 0) {
-      const pointGrain = timeline.render(series, records, param);
+      const trend = timeline.render(series, records, param);
       if (trendSubtitle) {
         const scope = state.selectedSite !== null ? sitePicker.label(state.selectedSite)
           : siteCount === 1 ? t("chart.oneSite") : t("chart.siteCount", {n: formatCount(siteCount, locale)});
-        trendSubtitle.textContent = `${t(TREND_LABEL[pointGrain])} · ${scope}`;
+        trendSubtitle.textContent = [t(TREND_LABEL[trend.grain]), scope, trend.singlePoint].filter(Boolean).join(" · ");
       }
       histogram.render(series, records, param);
     } else if (trendSubtitle) {
