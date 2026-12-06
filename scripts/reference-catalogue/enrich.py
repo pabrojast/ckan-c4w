@@ -70,10 +70,17 @@ def get_project(spec, owner):
         Session.add(project)
         Session.flush()
         add_terms('project', project, spec['project_terms'])
-    expected = fields['url'] if fields else 'https://www.freshwaterwatch.org/'
-    if not project or project.hidden or not project.approved or project.url != expected:
+    if not project or project.hidden or not project.approved:
         raise ValueError('Unexpected project for ' + slug)
-    return project
+    expected = fields['url'] if fields else 'https://www.freshwaterwatch.org/'
+    old_watch_url = (slug == 'freshwater-watch-fww' and
+                     project.url == 'https://freshwaterwatch.thewaterhub.org/')
+    if old_watch_url:
+        project.url = expected
+        project.modified = db._utcnow()
+    if project.url != expected:
+        raise ValueError('Unexpected project for ' + slug)
+    return project, old_watch_url
 
 
 def apply_image(project, slug, spec, apply, cleanups):
@@ -101,7 +108,7 @@ def enrich(slug, spec, apply, cleanups):
     if not (extras.get('reference_fingerprint') == spec['fingerprint'] and row.approved
             and not row.hidden and row.processing_status == 'ready'):
         raise ValueError('Expected the reviewed public snapshot for ' + slug)
-    project = get_project(spec, row.created_by)
+    project, url_changed = get_project(spec, row.created_by)
     if row.project_id and row.project_id != project.id:
         raise ValueError('Another project already owns ' + slug)
     changed = row.project_id != project.id
@@ -144,7 +151,7 @@ def enrich(slug, spec, apply, cleanups):
         row.modified = db._utcnow()
         _write_search_text(row, _current_labels(row))
     return dict(slug=slug, project=project.slug, countries=len(covered),
-                metadata_changed=changed, image_changed=image_changed)
+                metadata_changed=changed, image_changed=image_changed, project_url_changed=url_changed)
 
 
 def main():
