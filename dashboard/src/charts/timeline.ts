@@ -2,13 +2,13 @@ import type { ActiveElement, ChartConfiguration, ChartEvent } from "chart.js";
 import type { Grain, ParameterMeta, ParamSeries } from "../data/types";
 import { trendPoints } from "../data/filter";
 import { formatPeriod } from "../data/periods";
-import { formatNumber } from "../config/scale";
+import { formatNumber, formatValue } from "../config/scale";
 import type { I18n } from "../i18n";
 import { formatCount } from "../util/format";
 import { ACCENT, ACCENT_WASH, Chart, GRID, MUTED, SURFACE, pointerOnHover } from "./register";
 
 export type TimelineHandle = {
-  render: (series: ParamSeries, records: number[], param: ParameterMeta) => Grain;
+  render: (series: ParamSeries, records: number[], param: ParameterMeta) => { grain: Grain; singlePoint: string };
   destroy: () => void;
 };
 
@@ -30,7 +30,9 @@ export function createTimeline(
       const labels = periods.map((p) => formatPeriod(p, pointGrain, locale));
       const values = points.map((p) => p.value);
       const counts = points.map((p) => p.n);
-      const sparse = points.length <= 36;
+      const onlyPoint = points.length === 1;
+      const markerRadius = onlyPoint ? 6 : points.length <= 36 ? 3 : 0;
+      const caption = { grain: pointGrain, singlePoint: onlyPoint ? `${labels[0]} · ${formatValue(values[0], param.unit, locale)}` : "" };
 
       const options: ChartConfiguration<"line">["options"] = {
         layout: { padding: { top: 6, bottom: 2, right: 6 } },
@@ -54,6 +56,7 @@ export function createTimeline(
         onHover: onPick ? pointerOnHover : undefined,
         scales: {
           x: {
+            offset: onlyPoint,
             grid: { display: false },
             ticks: { maxTicksLimit: 4, maxRotation: 0, autoSkipPadding: 12, padding: 6 },
           },
@@ -80,7 +83,7 @@ export function createTimeline(
                 borderWidth: 2,
                 borderJoinStyle: "round",
                 borderCapStyle: "round",
-                pointRadius: sparse ? 3 : 0,
+                pointRadius: markerRadius,
                 pointHoverRadius: 5,
                 pointBackgroundColor: ACCENT,
                 pointBorderColor: SURFACE,
@@ -92,18 +95,16 @@ export function createTimeline(
           },
           options,
         });
-        return pointGrain;
+        return caption;
       }
 
       chart.data.labels = labels;
-      const dataset = chart.data.datasets[0];
-      if (dataset) {
-        dataset.data = values;
-        dataset.pointRadius = sparse ? 3 : 0;
-      }
+      // A new dataset refreshes Chart.js's cached point options when a dense
+      // series with hidden markers switches to a single observation.
+      chart.data.datasets[0] = { ...chart.data.datasets[0], data: values, pointRadius: markerRadius };
       chart.options = options;
       chart.update("none");
-      return pointGrain;
+      return caption;
     },
     destroy() {
       chart?.destroy();
