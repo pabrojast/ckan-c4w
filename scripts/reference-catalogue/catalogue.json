@@ -1,0 +1,123 @@
+{
+  "gemstat": {
+    "fingerprint": "ad045bce633b027ffc87d429e9784f2d4f2999cee03f4fe16a1757175995ee94",
+    "project_slug": "unep-gems-water",
+    "project": {
+      "name": "UNEP GEMS/Water Programme",
+      "url": "https://gemstat.org/about/",
+      "data_url": "https://gemstat.org/data-gemstat/data-portal/",
+      "description": "The United Nations Environment Programme's GEMS/Water programme brings together freshwater monitoring data contributed by national services and other monitoring networks. Its data centre operates GEMStat in Koblenz, Germany.",
+      "aim": "Make measurements from rivers, lakes, reservoirs and aquifers available for freshwater assessments and long-term monitoring.",
+      "author": "UNEP GEMS/Water Programme",
+      "status": "active"
+    },
+    "project_terms": {
+      "topic": [
+        "water"
+      ],
+      "geographic_extent": [
+        "global"
+      ],
+      "language": [
+        "en"
+      ],
+      "water_type": [
+        "surface-water",
+        "groundwater"
+      ],
+      "water_data_type": [
+        "chemical-water-quality",
+        "physical-water-quality",
+        "biological-water-quality"
+      ],
+      "keyword": [
+        "gemstat",
+        "freshwater monitoring"
+      ]
+    },
+    "credit": "GEMStat monitoring stations. Map by Citizens4Water using data from Heinle, Lisniak & Saile (2024), CC BY 4.0. Basemap by Natural Earth (public domain).",
+    "fields": {
+      "author": "Moritz Heinle, Dmytro Lisniak and Philipp Saile",
+      "citation": "Heinle, M., Lisniak, D. & Saile, P. (2024). UNEP GEMS/Water Global Freshwater Quality Archive, v2. Zenodo. doi:10.5281/zenodo.14230628. Citizens4Water selection from IHP-WINS.",
+      "doi": "10.5281/zenodo.14230628",
+      "license_id": "cc-by",
+      "contact_name": "GEMS/Water Data Centre",
+      "contact_email": "gwdc@bafg.de"
+    },
+    "extras": {
+      "geographic_extent": "global",
+      "attribution_text": "Station data contributed by the monitoring networks of participating countries and compiled by the UNEP GEMS/Water Data Centre. The open archive is licensed under CC BY 4.0. Citizens4Water selected parameters and calculated station-year medians from the IHP-WINS files.",
+      "contact_url": "https://gemstat.org/about/",
+      "related_urls": [
+        "https://zenodo.org/records/14230628",
+        "https://creativecommons.org/licenses/by/4.0/",
+        "https://gemstat.org/data-gemstat/data-portal/"
+      ]
+    },
+    "terms": {
+      "topic": [
+        "water"
+      ],
+      "water_type": [
+        "surface-water",
+        "groundwater"
+      ],
+      "water_data_type": [
+        "chemical-water-quality",
+        "physical-water-quality",
+        "biological-water-quality",
+        "water-quantity"
+      ],
+      "keyword": [
+        "GEMStat",
+        "freshwater monitoring",
+        "water quality"
+      ]
+    },
+    "project_extras": {
+      "data_license": "Creative Commons Attribution 4.0 International",
+      "data_license_scope": "UNEP GEMS/Water Global Freshwater Quality Archive, open release v2 (2024). Other GEMStat submissions have provider-specific terms.",
+      "data_license_source": "https://zenodo.org/records/14230628",
+      "how_to_participate": "Monitoring organisations can contribute station data through the GEMS/Water Data Centre. See the programme’s data submission guidance.",
+      "citizen_involvement_url": "https://gemstat.org/data-gemstat/data-submission/"
+    }
+  },
+  "freshwater-watch": {
+    "fingerprint": "19c45eaeaaaa13f1ee10b756e12b30487307c534c700222271dcd0c5e2cd2b89",
+    "project_slug": "freshwater-watch-fww",
+    "credit": "Photo by Anna MacLaughlin for FreshWater Watch, via MICS.tools (mics.tools/projects/freshwaterwatch). CC BY-SA 4.0.",
+    "fields": {
+      "author": "Earthwatch Europe and FreshWater Watch participants",
+      "citation": "Earthwatch Europe. FreshWater Watch global survey data. Citizens4Water snapshot, 2012–2026. Source: FreshWater Watch, Explore our data."
+    },
+    "extras": {
+      "geographic_extent": "global",
+      "attribution_text": "Earthwatch Europe and the participating FreshWater Watch groups collected these observations. Citizens4Water summarised the published measurements by site and day. Earthwatch offers a public export; the source layer does not state a reuse licence.",
+      "related_urls": [
+        "https://www.freshwaterwatch.org/pages/explore-our-data",
+        "https://www.arcgis.com/home/item.html?id=17c2f5f1a4ef42848739e3d2ef66775e",
+        "https://doi.org/10.5334/cstp.754",
+        "https://mics.tools/projects/freshwaterwatch",
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ]
+    },
+    "terms": {
+      "topic": [
+        "water"
+      ],
+      "water_type": [
+        "surface-water"
+      ],
+      "water_data_type": [
+        "chemical-water-quality",
+        "physical-water-quality"
+      ],
+      "keyword": [
+        "FreshWater Watch",
+        "citizen science",
+        "nutrients",
+        "turbidity"
+      ]
+    }
+  }
+}
