@@ -344,7 +344,8 @@ def test_preview_resolves_only_the_saved_reference(env, monkeypatch, kind, cls):
     assert helpers.c4w_lookup_title(kind, '') is None
 
 
-def test_account_recovery_keeps_working_token_and_records_manual_proof(env, monkeypatch):
+@pytest.mark.parametrize('verifier', ['admin', 'editor'])
+def test_account_recovery_keeps_working_token_and_records_manual_proof(env, monkeypatch, verifier):
     reviewer = env.context['editor']
     owner = env.users['owner']
     owner.set_pending()
@@ -367,10 +368,25 @@ def test_account_recovery_keeps_working_token_and_records_manual_proof(env, monk
         registration.c4w_account_verify_manually(reviewer, data)
     with pytest.raises(tk.ValidationError):
         registration.c4w_account_verify_manually(env.context['admin'], data)
-    verified = registration.c4w_account_verify_manually(env.context['admin'], dict(
+    with pytest.raises(tk.NotAuthorized):
+        registration.c4w_account_verify_manually(env.context['other'], data)
+    assert not registration.c4w_account_queue(reviewer, {})['requests'][0]['can_verify']
+    env.session.add(db.C4wPortalAdmin(user_id='editor', granted_by='admin'))
+    env.session.commit()
+    assert registration.c4w_account_queue(reviewer, {})['requests'][0]['can_verify']
+    with pytest.raises(tk.ValidationError):
+        registration.c4w_account_verify_manually(reviewer, dict(data, reason='Expired link'))
+    owner.sysadmin = True
+    env.session.commit()
+    assert not registration.c4w_account_queue(reviewer, {})['requests'][0]['can_verify']
+    with pytest.raises(tk.NotAuthorized):
+        registration.c4w_account_verify_manually(reviewer, dict(data, reason='Expired link', evidence='123'))
+    owner.sysadmin = False
+    env.session.commit()
+    verified = registration.c4w_account_verify_manually(env.context[verifier], dict(
         data, reason='Expired link', evidence='Reply to challenge in ticket 123'))
     assert verified['state'] == 'manager_pending'
-    assert profile.verified_by == 'admin' and profile.verification_evidence.endswith('123')
+    assert profile.verified_by == verifier and profile.verification_evidence.endswith('123')
     assert owner.state == 'active' and profile.manager_decision is None
     assert registration.c4w_verify_email({}, {'token': 'previous'})['state'] == 'invalid'
 

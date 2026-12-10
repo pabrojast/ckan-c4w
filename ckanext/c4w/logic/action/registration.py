@@ -25,7 +25,7 @@ import ckan.plugins.toolkit as tk
 
 from ckanext.c4w import constants, db
 from ckanext.c4w.logic.action import _common
-from ckanext.c4w.logic.permissions import is_account_reviewer
+from ckanext.c4w.logic.permissions import is_account_reviewer, is_content_admin
 from ckanext.c4w.logic import checks
 from ckanext.c4w.logic.access import contribution_next
 from ckanext.c4w.text import slugify
@@ -465,6 +465,8 @@ def c4w_account_verify_manually(context, data_dict):
     tk.check_access('c4w_account_verify_manually', context, data_dict)
     user = model.User.get(data_dict.get('id') or '')
     profile = _locked_profile(user.id) if user else None
+    if user and user.sysadmin and not _common.is_sysadmin(context):
+        raise tk.NotAuthorized(tk._('Only a CKAN administrator can verify this account.'))
     if not _eligible_for_verification(user, profile):
         raise tk.ValidationError({'account': [tk._('Only an unverified C4W registration can be confirmed.')]})
     for key in ('reason', 'evidence'):
@@ -496,6 +498,7 @@ def c4w_account_queue(context, data_dict):
         raise tk.ValidationError({'page': [tk._('Invalid page')]})
     total = rows.count()
     page = min(page, max(1, (total + 24) // 25))
+    verifier = _account_verifier(context, {})['success']
     results = []
     for profile, user in rows.order_by(p.created, p.id).offset((page - 1) * 25).limit(25):
         item = _profile_dict(profile, user)
@@ -503,6 +506,7 @@ def c4w_account_queue(context, data_dict):
                                  datetime.timedelta(hours=_ttl_hours())),
                     last_attempt=profile.verification_attempted_at.isoformat() if profile.verification_attempted_at else None,
                     delivery=profile.verification_delivery, manual=bool(profile.verified_by),
+                    can_verify=verifier and (not user.sysadmin or _common.is_sysadmin(context)),
                     can_decide=_common.is_sysadmin(context) or (
                         _new_organisation_request(profile) and user.id != _common_user_id(context)))
         results.append(item)
@@ -808,6 +812,12 @@ def _reviewer(context, data_dict):
     return {'success': is_account_reviewer(context.get('auth_user_obj'))}
 
 
+@tk.auth_allow_anonymous_access
+def _account_verifier(context, data_dict):
+    actor = context.get('auth_user_obj')
+    return {'success': is_account_reviewer(actor) and is_content_admin(actor)}
+
+
 def get_auth_functions():
     return {
         'c4w_profile_preferences_update': _signed_in,
@@ -819,7 +829,7 @@ def get_auth_functions():
         'c4w_manager_list': _sysadmin,
         'c4w_account_queue': _reviewer,
         'c4w_account_resend': _reviewer,
-        'c4w_account_verify_manually': _sysadmin,
+        'c4w_account_verify_manually': _account_verifier,
         'c4w_manager_approve': _reviewer,
         'c4w_manager_reject': _reviewer,
     }

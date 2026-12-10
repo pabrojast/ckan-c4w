@@ -20,7 +20,7 @@
         <form method="post" action="{{ h.c4w_url('admin_account_review', user_id=account.user_id, operation='resend') }}">
           {{ h.csrf_input() }}<button class="c4w-btn" type="submit">{{ _('Resend verification email') }}</button>
         </form>
-        {% if sysadmin %}
+        {% if account.can_verify %}
           <details><summary>{{ _('Verify manually with proof of mailbox control') }}</summary>
             <form class="c4w-form" method="post" action="{{ h.c4w_url('admin_account_review', user_id=account.user_id, operation='verify') }}">
               {{ h.csrf_input() }}
@@ -29,7 +29,7 @@
               <button class="c4w-btn" type="submit">{{ _('Confirm mailbox ownership') }}</button>
             </form>
           </details>
-        {% else %}<p>{{ _('If delivery keeps failing, refer the case to a CKAN administrator for a documented mailbox check.') }}</p>{% endif %}
+        {% else %}<p>{{ _('If delivery keeps failing, refer the case to an authorised account administrator for a documented mailbox check.') }}</p>{% endif %}
       {% else %}
         <p><strong>{{ _('Email verified') }}</strong> · {{ _('Awaiting organisation review') }}{% if account.manual %} · {{ _('Manually verified') }}{% endif %}</p>
         {% if account.can_decide %}
