@@ -1,12 +1,13 @@
 # encoding: utf-8
 """Sysadmin moderation queue and the manager account requests."""
-from flask import redirect, request
+from flask import make_response, redirect, request
 
 import ckan.plugins.toolkit as tk
 
 from ckanext.c4w import constants
 from ckanext.c4w.logic import helpers as c4w_helpers
-from ckanext.c4w.logic.access import require_sysadmin, require_content_admin, safe_next
+from ckanext.c4w.logic.permissions import is_account_reviewer
+from ckanext.c4w.logic.access import require_user, require_sysadmin, require_content_admin, safe_next
 
 
 def admin_moderation():
@@ -15,18 +16,66 @@ def admin_moderation():
         return bounced
     from ckanext.c4w.logic import mail
     listing = tk.get_action('c4w_moderation_list')({}, {})
-    try:
-        managers = tk.get_action('c4w_manager_list')({}, {}).get('requests')
-    except Exception:
-        managers = []
     return tk.render('c4w/admin.html', extra_vars={
         'notification_warning': not mail.claim_reviewers(),
         'sections': tk.get_action('c4w_admin_summary')({}, {})['sections'],
         'groups': listing.get('groups') or [],
-        'managers': managers or [],
+        'review_accounts': is_account_reviewer(_user),
         'project_requests': listing.get('project_requests') or [],
         'content_requests': listing.get('content_requests') or [],
     })
+
+
+def account_queue():
+    user, bounced = require_user()
+    if bounced is not None:
+        return bounced
+    if not is_account_reviewer(user):
+        tk.abort(403, tk._('Not authorized'))
+    try:
+        result = tk.get_action('c4w_account_queue')({}, {'page': request.args.get('page', 1)})
+    except tk.ValidationError:
+        tk.abort(400, tk._('Invalid page'))
+    response = make_response(tk.render('c4w/admin_accounts.html', extra_vars={'queue': result, 'sysadmin': user.sysadmin}))
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
+
+
+def account_review(user_id, operation):
+    _, bounced = require_user()
+    if bounced is not None:
+        return bounced
+    actions = {'resend': 'c4w_account_resend', 'verify': 'c4w_account_verify_manually',
+               'approve': 'c4w_manager_approve', 'reject': 'c4w_manager_reject'}
+    if operation not in actions:
+        tk.abort(404)
+    data = {key: request.form.get(key, '') for key in ('note', 'reason', 'evidence')}
+    data['id'] = user_id
+    try:
+        result = tk.get_action(actions[operation])({}, data)
+    except tk.NotAuthorized:
+        tk.abort(403, tk._('Not authorized'))
+    except tk.ObjectNotFound:
+        tk.abort(404)
+    except tk.ValidationError as exc:
+        from ckanext.c4w import db
+        db.Session.rollback()
+        for messages in exc.error_dict.values():
+            tk.h.flash_error(' '.join(messages) if isinstance(messages, list) else str(messages))
+    else:
+        if operation == 'resend':
+            status = result['status']
+            if status == 'accepted':
+                tk.h.flash_success(tk._('The mail server accepted the verification email.'))
+            elif status == 'failed':
+                tk.h.flash_error(tk._('The email could not be sent. Try again in two minutes.'))
+            elif status == 'cooldown':
+                tk.h.flash_notice(tk._('Please wait two minutes between attempts.'))
+            else:
+                tk.h.flash_notice(tk._('This account is no longer awaiting verification.'))
+        else:
+            tk.h.flash_success(tk._('Decision saved.'))
+    return redirect(c4w_helpers.c4w_url('admin_accounts'))
 
 
 def admin_index():

@@ -11,3 +11,13 @@ def is_content_admin(user):
     from ckanext.c4w import db
     db.ensure_mappers()
     return db.Session.query(db.C4wPortalAdmin.user_id).filter_by(user_id=user.id).first() is not None
+
+
+def is_account_reviewer(user):
+    if not getattr(user, 'id', None) or getattr(user, 'state', None) != 'active':
+        return False
+    if user.sysadmin:
+        return True
+    from ckanext.c4w import db
+    db.ensure_mappers()
+    return db.Session.query(db.C4wAccountReviewer.user_id).filter_by(user_id=user.id).first() is not None

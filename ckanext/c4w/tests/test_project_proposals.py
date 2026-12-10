@@ -342,3 +342,46 @@ def test_preview_resolves_only_the_saved_reference(env, monkeypatch, kind, cls):
     assert helpers.c4w_lookup_title(kind, '22') is None
     assert helpers.c4w_lookup_title(kind, 'missing') is None
     assert helpers.c4w_lookup_title(kind, '') is None
+
+
+def test_account_recovery_keeps_working_token_and_records_manual_proof(env, monkeypatch):
+    reviewer = env.context['editor']
+    owner = env.users['owner']
+    owner.set_pending()
+    profile = db.C4wUserProfile(user_id=owner.id, profile_type='manager', org_choice='new',
+                                token_created=datetime.datetime.utcnow(),
+                                verification_token_hash=registration._hash('previous'))
+    env.session.add(profile)
+    env.session.add(db.C4wPortalAdmin(user_id='other', granted_by='admin'))
+    env.session.add(db.C4wAccountReviewer(user_id='editor'))
+    env.session.commit()
+    with pytest.raises(tk.NotAuthorized):
+        registration.c4w_account_queue(env.context['other'], {})
+    assert registration.c4w_account_queue(reviewer, {})['total'] == 1
+    monkeypatch.setattr(mail, 'send_verification', lambda *a: False)
+    data = {'id': 'owner'}
+    assert registration.c4w_account_resend(reviewer, data)['status'] == 'failed'
+    assert profile.verification_token_hash == registration._hash('previous')
+    assert registration.c4w_account_resend(reviewer, data)['status'] == 'cooldown'
+    with pytest.raises(tk.NotAuthorized):
+        registration.c4w_account_verify_manually(reviewer, data)
+    with pytest.raises(tk.ValidationError):
+        registration.c4w_account_verify_manually(env.context['admin'], data)
+    verified = registration.c4w_account_verify_manually(env.context['admin'], dict(
+        data, reason='Expired link', evidence='Reply to challenge in ticket 123'))
+    assert verified['state'] == 'manager_pending'
+    assert profile.verified_by == 'admin' and profile.verification_evidence.endswith('123')
+    assert owner.state == 'active' and profile.manager_decision is None
+    assert registration.c4w_verify_email({}, {'token': 'previous'})['state'] == 'invalid'
+
+
+def test_reviewer_cannot_manage_existing_organisation(env):
+    env.session.add(db.C4wAccountReviewer(user_id='editor'))
+    profile = db.C4wUserProfile(user_id='owner', profile_type='manager', org_choice='existing',
+                                ckan_org_id='existing', email_verified=True)
+    env.session.add(profile)
+    env.session.commit()
+    for decide in (registration.c4w_manager_approve, registration.c4w_manager_reject):
+        with pytest.raises(tk.NotAuthorized):
+            decide(env.context['editor'], {'id': 'owner', 'org_choice': 'new'})
+    assert profile.manager_decision is None

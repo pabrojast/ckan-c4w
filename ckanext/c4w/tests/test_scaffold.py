@@ -448,7 +448,7 @@ def test_verify_resend_is_registered_before_the_token_rule():
 
 def test_registration_stores_only_a_token_hash():
     source = _read('logic', 'action', 'registration.py')
-    assert 'verification_token_hash=_hash(token)' in source
+    assert 'profile.verification_token_hash = _hash(token)' in source
     assert 'GENERIC_ERROR' in source
 
 

@@ -528,3 +528,23 @@ def enrich_projects(catalogue, apply):
     import json
     from ckanext.c4w.migrate.enrichment import enrich
     click.echo(json.dumps(enrich(json.load(catalogue), apply), ensure_ascii=False))
+
+
+@c4w.command('account-reviewer')
+@click.argument('username')
+@click.option('--grant/--revoke', required=True, default=None)
+def account_reviewer(username, grant):
+    """Designate a CKAN account to handle Citizens4Water account requests."""
+    import ckan.model as model
+    from ckanext.c4w import db
+    db.ensure_mappers()
+    user = model.User.get(username)
+    if not user or (grant and user.state != 'active'):
+        raise click.ClickException('Expected an existing account, active for a grant.')
+    row = db.Session.query(db.C4wAccountReviewer).filter_by(user_id=user.id).first()
+    if grant and not row:
+        db.Session.add(db.C4wAccountReviewer(user_id=user.id))
+    elif not grant and row:
+        db.Session.delete(row)
+    db.Session.commit()
+    click.echo('%s: account review %s.' % (user.name, 'enabled' if grant else 'disabled'))
