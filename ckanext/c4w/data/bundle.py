@@ -24,7 +24,7 @@ import json
 import statistics
 
 from ckanext.c4w.data import dates, units
-from ckanext.c4w.data.aggregate import aggregate_spool
+from ckanext.c4w.data.aggregate import aggregate_spool, iter_records
 
 DEFAULT_OPTIONS = {
     'min_records': 20,
@@ -109,6 +109,25 @@ def _dimensions(result, spec, sites):
     return meta, dims_columns
 
 
+def _reported_series(spool):
+    """Count matching results without calculating medians of limits or midpoints."""
+    counts = collections.Counter()
+    with open(spool.path + '.reported', encoding='utf-8') as source:
+        for line in source:
+            site, period, operator, bounds = json.loads(line)
+            numbers = [format(value / spool.report_factor, '.15g') for value in bounds]
+            label = '–'.join(numbers) if operator == 'range' else operator + numbers[0]
+            counts[period, site, label] += 1
+    if spool.count:
+        for period, site, value in iter_records(spool.path):
+            counts[period, site, format(value / spool.report_factor, '.15g')] += 1
+    keys = sorted(counts)
+    return {'period': [period for period, site, label in keys],
+            'site': [site for period, site, label in keys],
+            'result': [label for period, site, label in keys],
+            'samples': [counts[key] for key in keys]}
+
+
 def build(result, spec, dataset_meta, options=None):
     """``(files, summary)``. ``files`` maps bundle path -> UTF-8 JSON bytes."""
     opts = dict(DEFAULT_OPTIONS)
@@ -126,6 +145,23 @@ def build(result, spec, dataset_meta, options=None):
     for spool in _ordered_params(result, spec):
         info = {'key': spool.key, 'label': spool.label, 'unit': spool.unit or u'',
                 'rawRecords': spool.raw_count, 'records': 0}
+        if spool.reported is not None:
+            series = _reported_series(spool)
+            unit = spool.report_unit or ''
+            periods = series['period']
+            measurements = sum(series['samples'])
+            files['p/%d.json' % len(parameters)] = _json_bytes(series)
+            parameters.append({
+                'key': spool.key, 'label': spool.label, 'family': spool.family,
+                'unit': unit, 'resultType': 'reported', 'records': len(periods),
+                'sites': len(spool.sites), 'measurements': measurements,
+                'minPeriod': periods[0], 'maxPeriod': periods[-1],
+                'breaks': [], 'reliableScale': False,
+            })
+            kept_periods.append((periods[0], periods[-1]))
+            per_param[spool.key] = dict(info, unit=unit, records=len(periods),
+                                        measurements=measurements)
+            continue
         rows = list(aggregate_spool(spool.path, opts['chunk_records'])) \
             if spool.count else []
         if not rows:
@@ -176,6 +212,11 @@ def build(result, spec, dataset_meta, options=None):
         kept_periods.append((min(periods), max(periods)))
         per_param[spool.key] = dict(info, unit=unit or u'', records=len(rows),
                                     measurements=sum(r[3] for r in rows))
+
+    if not parameters and any(d['reason'] in ('too_few_records', 'too_few_distinct') for d in dropped):
+        # Keep the usual noise filter in larger catalogues, but a small valid
+        # upload must still produce a dashboard. No CSV needs to be fetched again.
+        return build(result, spec, dataset_meta, dict(opts, min_records=1, min_distinct=1))
 
     sites = result.sites
     dims_meta, dims_columns = _dimensions(result, spec, sites)

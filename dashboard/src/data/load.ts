@@ -1,4 +1,4 @@
-import type { Meta, ParamIndex, ParamSeries, Sites } from "./types";
+import type { Meta, ParamIndex, ObservationSeries, Sites } from "./types";
 
 export type Bootstrap = {
   meta: Meta;
@@ -53,14 +53,14 @@ function normaliseSites(sites: Sites): Sites {
 
 export type Loader = {
   bootstrap: () => Promise<Bootstrap>;
-  param: (index: ParamIndex) => Promise<ParamSeries>;
+  param: (index: ParamIndex) => Promise<ObservationSeries>;
 };
 
 /** Un cargador por instancia: la caché de series pertenece a un bundle. */
 export function createLoader(baseUrl: string): Loader {
   const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  const cache = new Map<ParamIndex, ParamSeries>();
-  const inflight = new Map<ParamIndex, Promise<ParamSeries>>();
+  const cache = new Map<ParamIndex, ObservationSeries>();
+  const inflight = new Map<ParamIndex, Promise<ObservationSeries>>();
 
   return {
     async bootstrap() {
@@ -83,9 +83,9 @@ export function createLoader(baseUrl: string): Loader {
       const pending = inflight.get(index);
       if (pending) return pending;
 
-      const request = getJson<ParamSeries>(`${base}p/${index}.json`)
+      const request = getJson<ObservationSeries>(`${base}p/${index}.json`)
         .then((series) => {
-          if (!series.value?.length) throw new LoadError(`parameter ${index} is empty`);
+          if (!series.site?.length || ("result" in series ? series.result : series.value)?.length !== series.site.length) throw new LoadError(`parameter ${index} is empty`);
           cache.set(index, series);
           return series;
         })

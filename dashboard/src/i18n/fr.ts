@@ -7,6 +7,12 @@ export const fr: Record<MessageKey, string> = {
   "boot.missingDetail": "Le paquet de données n'a pas pu être lu. Si le jeu de données vient d'être envoyé, il est peut-être encore en traitement.",
   "boot.errorTitle": "Impossible de charger le paramètre",
 
+  "reported.title": "Mesures déclarées",
+  "reported.note": "Ces mesures comprennent des limites de détection ou des intervalles. Le tableau conserve les résultats déclarés par le projet.",
+  "reported.result": "Résultat déclaré",
+  "reported.previous": "Précédent",
+  "reported.next": "Suivant",
+
   "mast.count": "Total du jeu de données · {sites} sites · {records} enregistrements",
   "mast.source": "Source",
 
