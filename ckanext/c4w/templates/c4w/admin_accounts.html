@@ -1,0 +1,51 @@
+{% extends "c4w/base.html" %}
+{% block subtitle %}{{ _('Citizens4Water accounts') }}{% endblock %}
+{% block c4w_content %}
+<div class="c4w-page" id="c4w-main">
+  <header class="c4w-pagehead"><h1>{{ _('Citizens4Water accounts') }}</h1></header>
+  {% for account in queue.requests %}
+    <section class="c4w-queue">
+      <h2>{{ account.fullname or account.name }}</h2>
+      <p>{{ account.email }} · {{ account.name }}</p>
+      {% if account.profile_type == 'manager' %}
+        <p><strong>{{ _('Organisation requested') }}</strong> {{ account.org_name_requested or account.organisation_text or account.ckan_org_id or _('Unspecified') }}
+          {% if account.org_choice == 'new' %} · {{ _('New organisation') }}{% endif %}</p>
+        {% if account.org_description %}<p>{{ account.org_description | striptags }}</p>{% endif %}
+        {% if account.org_url %}<p>{{ account.org_url }}</p>{% endif %}
+      {% endif %}
+      {% if not account.email_verified %}
+        <p><strong>{{ _('Awaiting email verification') }}</strong>{% if account.expired %} · {{ _('Link expired') }}{% endif %}</p>
+        {% if account.last_attempt %}<p>{{ _('Last email attempt (UTC)') }} · {{ account.last_attempt[:19]|replace('T',' ') }} ·
+          {{ _('Accepted by mail server') if account.delivery == 'accepted' else _('Send failed') }}</p>{% endif %}
+        <form method="post" action="{{ h.c4w_url('admin_account_review', user_id=account.user_id, operation='resend') }}">
+          {{ h.csrf_input() }}<button class="c4w-btn" type="submit">{{ _('Resend verification email') }}</button>
+        </form>
+        {% if sysadmin %}
+          <details><summary>{{ _('Verify manually with proof of mailbox control') }}</summary>
+            <form class="c4w-form" method="post" action="{{ h.c4w_url('admin_account_review', user_id=account.user_id, operation='verify') }}">
+              {{ h.csrf_input() }}
+              <label>{{ _('Reason for manual verification') }}<input class="c4w-input" name="reason" required maxlength="500"></label>
+              <label>{{ _('Reference to proof of mailbox control (ticket or message ID)') }}<input class="c4w-input" name="evidence" required maxlength="500"></label>
+              <button class="c4w-btn" type="submit">{{ _('Confirm mailbox ownership') }}</button>
+            </form>
+          </details>
+        {% else %}<p>{{ _('If delivery keeps failing, refer the case to a CKAN administrator for a documented mailbox check.') }}</p>{% endif %}
+      {% else %}
+        <p><strong>{{ _('Email verified') }}</strong> · {{ _('Awaiting organisation review') }}{% if account.manual %} · {{ _('Manually verified') }}{% endif %}</p>
+        {% if account.can_decide %}
+          <p>{{ _('Approval creates the organisation and makes the applicant its administrator.') if account.org_choice == 'new' else _('Approval grants membership in the existing organisation.') }}</p>
+          <form method="post" action="{{ h.c4w_url('admin_account_review', user_id=account.user_id, operation='approve') }}">
+            {{ h.csrf_input() }}<button class="c4w-btn" type="submit">{{ _('Approve organisation request') }}</button>
+          </form>
+          <form method="post" action="{{ h.c4w_url('admin_account_review', user_id=account.user_id, operation='reject') }}">
+            {{ h.csrf_input() }}<label>{{ _('Reason for rejection') }}<input class="c4w-input" name="note" maxlength="2000"></label>
+            <button class="c4w-btn c4w-btn--danger" type="submit">{{ _('Reject request') }}</button>
+          </form>
+        {% else %}<p>{{ _('A CKAN administrator reviews this request.') }}</p>{% endif %}
+      {% endif %}
+    </section>
+  {% else %}<p>{{ _('No accounts awaiting verification or organisation review.') }}</p>{% endfor %}
+  {% if queue.page > 1 %}<a href="{{ h.c4w_url('admin_accounts', page=queue.page-1) }}">{{ _('Previous') }}</a>{% endif %}
+  {% if queue.page * 25 < queue.total %}<a href="{{ h.c4w_url('admin_accounts', page=queue.page+1) }}">{{ _('Next') }}</a>{% endif %}
+</div>
+{% endblock %}

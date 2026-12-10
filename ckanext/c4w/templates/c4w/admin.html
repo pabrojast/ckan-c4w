@@ -6,6 +6,7 @@
   <div class="c4w-page" id="c4w-main">
     <header class="c4w-pagehead"><h1>{{ _('Moderation') }}</h1><a href="{{ h.c4w_url('admin_index') }}">{{ _('Content administration') }}</a></header>
     <p>{{ _('Review new contributions and changes to published content. Drafts stay in My submissions until their author sends them for review.') }}</p>
+    {% if review_accounts %}<p><a class="c4w-btn" href="{{ h.c4w_url('admin_accounts') }}">{{ _('Citizens4Water accounts') }}</a></p>{% endif %}
     {% if notification_warning %}<p class="c4w-note">{{ _('There are no eligible review email recipients. Requests remain available here.') }}{% if h.c4w_is_sysadmin() %} <a href="{{ h.c4w_url('admin_users') }}">{{ _('Add administrators') }}</a>{% endif %}</p>{% endif %}
     {% if project_requests %}
       <section class="c4w-queue">
@@ -26,57 +27,6 @@
         </tbody></table></div>
       </section>
     {% endif %}
-    {% if managers %}
-      <section class="c4w-queue">
-        <h2>{{ _('Account requests') }}
-          <span class="c4w-directory__count">{{ managers | length }}</span>
-        </h2>
-        <p class="c4w-form__lede">{{ _('Project managers who confirmed their e-mail and wait for an organisation link.') }}</p>
-        <div class="c4w-table-wrap"><table class="c4w-table">
-          <thead>
-            <tr>
-              <th>{{ _('Person') }}</th>
-              <th>{{ _('Organisation') }}</th>
-              <th>{{ _('Requested') }}</th>
-              <th>{{ _('Actions') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for req in managers %}
-              <tr>
-                <td>
-                  <strong>{{ req.fullname or req.name }}</strong><br>
-                  <span class="c4w-files__meta">{{ req.email }}{% if req.job_title %} · {{ req.job_title }}{% if req.requested_org_role %} · {{ _(req.requested_org_role|capitalize) }}{% endif %}{% endif %}{% if req.country %} · {{ h.c4w_country_name(req.country) }}{% endif %}</span>
-                </td>
-                <td>
-                  {% if req.org_choice == 'new' %}
-                    <span class="c4w-badge c4w-badge--pending">{{ _('New') }}</span> {{ req.org_name_requested }}
-                    {% if req.org_type %}<br><span class="c4w-files__meta">{{ h.c4w_term_label('org_type', req.org_type) }}</span>{% endif %}
-                    {% if req.org_url %}<br><a href="{{ req.org_url }}" rel="noopener noreferrer nofollow">{{ req.org_url }}</a>{% endif %}
-                  {% else %}
-                    {{ req.organisation_title or req.ckan_org_id }}
-                    <br><span class="c4w-files__meta">{{ _('will become editor') }}</span>
-                  {% endif %}
-                </td>
-                <td>{{ (req.created or '')[:10] }}</td>
-                <td class="c4w-table__actions">
-                  <form method="post" action="{{ h.c4w_url('admin_manager', user_id=req.user_id, operation='approve') }}">
-                    {{ h.csrf_input() }}
-                    <button type="submit" class="c4w-btn">{{ _('Approve') }}</button>
-                  </form>
-                  <form method="post" action="{{ h.c4w_url('admin_manager', user_id=req.user_id, operation='reject') }}">
-                    {{ h.csrf_input() }}
-                    <input class="c4w-input" type="text" name="note" placeholder="{{ _('Reason (sent to the person)') }}" aria-label="{{ _('Reason') }}">
-                    <button type="submit" class="c4w-btn c4w-btn--danger">{{ _('Reject') }}</button>
-                  </form>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table></div>
-      </section>
-    {% endif %}
-
     {% set pending = groups | selectattr('rows') | list %}
     {% if pending %}
       {% for group in groups %}

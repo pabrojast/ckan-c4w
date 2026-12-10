@@ -56,6 +56,16 @@ def admin_users():
     return view()
 
 
+def admin_accounts():
+    from ckanext.c4w.logic.views_admin import account_queue
+    return account_queue()
+
+
+def admin_account_review(user_id, operation):
+    from ckanext.c4w.logic.views_admin import account_review
+    return account_review(user_id, operation)
+
+
 def admin_moderation():
     from ckanext.c4w.logic.views_admin import admin_moderation as view
     return view()
@@ -363,6 +373,8 @@ def _register(bp):
     bp.add_url_rule('/admin', 'admin_index', admin_index, methods=['GET'],
                     strict_slashes=False)
     bp.add_url_rule('/admin/administrators', 'admin_users', admin_users, methods=['GET', 'POST'])
+    bp.add_url_rule('/admin/accounts', 'admin_accounts', admin_accounts, methods=['GET'])
+    bp.add_url_rule('/admin/accounts/<user_id>/<operation>', 'admin_account_review', admin_account_review, methods=['POST'])
     bp.add_url_rule('/admin/moderation', 'admin_moderation', admin_moderation, methods=['GET'])
     bp.add_url_rule('/admin/missing', 'admin_gaps', admin_gaps, methods=['GET'],
                     strict_slashes=False)

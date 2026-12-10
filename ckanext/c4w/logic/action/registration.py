@@ -25,6 +25,7 @@ import ckan.plugins.toolkit as tk
 
 from ckanext.c4w import constants, db
 from ckanext.c4w.logic.action import _common
+from ckanext.c4w.logic.permissions import is_account_reviewer
 from ckanext.c4w.logic import checks
 from ckanext.c4w.logic.access import contribution_next
 from ckanext.c4w.text import slugify
@@ -181,9 +182,7 @@ def _organization_choices():
 
 def _register(context, data_dict, profile_type):
     from ckan.model.meta import Session
-    from ckanext.c4w.logic import mail
     from ckanext.c4w.logic import schema as schemas
-    from ckanext.c4w.logic import helpers as c4w_helpers
     import ckan.model as model
 
     schema = (schemas.registration_manager_schema()
@@ -284,7 +283,6 @@ def _register(context, data_dict, profile_type):
 
     user_obj = model.User.get(created['id'])
     user_obj.set_pending()
-    token = secrets.token_urlsafe(32)
     now = _now()
     db.ensure_mappers()
     profile = db.C4wUserProfile(
@@ -298,8 +296,6 @@ def _register(context, data_dict, profile_type):
         profile_visible=checks.is_truthy(data.get('profile_visible')),
         terms_accepted_at=now,
         email_verified=False,
-        verification_token_hash=_hash(token),
-        token_created=now,
         org_choice=data.get('org_choice') if profile_type == 'manager'
         else None,
         ckan_org_id=org_id,
@@ -329,9 +325,7 @@ def _register(context, data_dict, profile_type):
         log.exception('ckanext-c4w: could not save the CKAN account and C4W profile')
         raise _generic()
 
-    url = c4w_helpers.c4w_url('verify_email', token=token, qualified=True)
-    sent = mail.send_verification(data['fullname'], data['email'], url,
-                                  profile_type)
+    sent = _send_verification_link(user_obj) == 'accepted'
     return {'id': created['id'], 'name': username,
             'profile_type': profile_type, 'mail_sent': sent}
 
@@ -362,7 +356,6 @@ def c4w_verify_email(context, data_dict):
     """
     tk.check_access('c4w_verify_email', context, data_dict)
     from ckan.model.meta import Session
-    from ckanext.c4w.logic import mail
     import ckan.model as model
 
     token = (u'%s' % (data_dict.get('token') or u'')).strip()
@@ -371,8 +364,8 @@ def c4w_verify_email(context, data_dict):
     db.ensure_mappers()
     profile = (Session.query(db.C4wUserProfile)
                .filter(db.C4wUserProfile.verification_token_hash
-                       == _hash(token)).first())
-    if profile is None:
+                       == _hash(token)).populate_existing().with_for_update().first())
+    if profile is None or profile.email_verified:
         return {'state': 'invalid'}
     if profile.token_created and (
             _now() - profile.token_created
@@ -382,6 +375,12 @@ def c4w_verify_email(context, data_dict):
     if user is None or user.is_deleted():
         return {'state': 'invalid'}
 
+    return _complete_verification(user, profile)
+
+
+def _complete_verification(user, profile):
+    from ckan.model.meta import Session
+    from ckanext.c4w.logic import mail
     profile.email_verified = True
     profile.verified_at = _now()
     profile.verification_token_hash = None
@@ -395,7 +394,7 @@ def c4w_verify_email(context, data_dict):
 
     if state == 'manager_pending':
         try:
-            url = tk.h.url_for('c4w.admin_moderation', qualified=True)
+            url = tk.h.url_for('c4w.admin_accounts', qualified=True)
         except Exception:
             url = u''
         mail.notify_moderators(
@@ -408,36 +407,106 @@ def c4w_verify_email(context, data_dict):
             'name': user.name, 'came_from': contribution_next(profile.registration_next)}
 
 
-def c4w_verification_resend(context, data_dict):
-    """Rotate and re-send the token for a pending, unverified account.
+def _locked_profile(user_id):
+    db.ensure_mappers()
+    return (db.Session.query(db.C4wUserProfile).filter_by(user_id=user_id)
+            .populate_existing().with_for_update().first())
 
-    Always returns the same answer whether or not the address is known.
-    """
-    tk.check_access('c4w_verification_resend', context, data_dict)
-    from ckan.model.meta import Session
-    from ckanext.c4w.logic import mail
-    from ckanext.c4w.logic import helpers as c4w_helpers
-    import ckan.model as model
 
-    email = (u'%s' % (data_dict.get('email') or u'')).strip()
-    if not email:
-        return {'ok': True}
-    user = model.User.by_email(email)
-    if user is None or not user.is_pending():
-        return {'ok': True}
-    profile = _profile_by_user(user.id)
-    if profile is None or profile.email_verified:
-        return {'ok': True}
+def _eligible_for_verification(user, profile):
+    return (user and user.is_pending() and profile and not profile.email_verified
+            and (profile.terms_accepted_at or profile.token_created or profile.verification_attempted_at))
+
+
+def _send_verification_link(user):
+    from ckanext.c4w.logic import helpers, mail
+    profile = _locked_profile(user.id)
+    if not _eligible_for_verification(user, profile):
+        return 'unavailable'
+    now = _now()
+    if profile.verification_attempted_at and now - profile.verification_attempted_at < datetime.timedelta(minutes=2):
+        return 'cooldown'
     token = secrets.token_urlsafe(32)
-    profile.verification_token_hash = _hash(token)
-    profile.token_created = _now()
-    profile.modified = _now()
-    Session.add(profile)
-    Session.commit()
-    url = c4w_helpers.c4w_url('verify_email', token=token, qualified=True)
-    mail.send_verification(user.fullname, user.email, url,
-                           profile.profile_type)
+    url = helpers.c4w_url('verify_email', token=token, qualified=True)
+    sent = mail.send_verification(user.fullname, user.email, url, profile.profile_type)
+    # Keep the previous usable link if SMTP refuses the replacement.
+    if sent:
+        profile.verification_token_hash = _hash(token)
+        profile.token_created = now
+    profile.verification_attempted_at = profile.modified = now
+    profile.verification_delivery = 'accepted' if sent else 'failed'
+    status = profile.verification_delivery
+    db.Session.commit()
+    return status
+
+
+def c4w_verification_resend(context, data_dict):
+    """All public outcomes have the same response."""
+    import ckan.model as model
+    tk.check_access('c4w_verification_resend', context, data_dict)
+    email = (data_dict.get('email') or '').strip()
+    user = model.User.by_email(email) if email else None
+    if user and user.is_pending():
+        _send_verification_link(user)
     return {'ok': True}
+
+
+def c4w_account_resend(context, data_dict):
+    import ckan.model as model
+    tk.check_access('c4w_account_resend', context, data_dict)
+    user = model.User.get(data_dict.get('id') or '')
+    if user is None:
+        raise tk.ObjectNotFound(tk._('Account not found'))
+    return {'status': _send_verification_link(user)}
+
+
+def c4w_account_verify_manually(context, data_dict):
+    import ckan.model as model
+    tk.check_access('c4w_account_verify_manually', context, data_dict)
+    user = model.User.get(data_dict.get('id') or '')
+    profile = _locked_profile(user.id) if user else None
+    if not _eligible_for_verification(user, profile):
+        raise tk.ValidationError({'account': [tk._('Only an unverified C4W registration can be confirmed.')]})
+    for key in ('reason', 'evidence'):
+        value = data_dict.get(key)
+        if not isinstance(value, str) or not 1 <= len(value.strip()) <= 500:
+            raise tk.ValidationError({key: [tk._('Enter up to 500 characters.')]})
+    profile.verified_by = context['auth_user_obj'].id
+    profile.verification_reason = data_dict['reason'].strip()
+    profile.verification_evidence = data_dict['evidence'].strip()
+    return _complete_verification(user, profile)
+
+
+@tk.side_effect_free
+def c4w_account_queue(context, data_dict):
+    """Unverified registrations and verified managers awaiting a decision."""
+    import ckan.model as model
+    from sqlalchemy import and_, or_
+    tk.check_access('c4w_account_queue', context, data_dict)
+    db.ensure_mappers()
+    p, u = db.C4wUserProfile, model.User
+    pending = and_(u.state == 'pending', p.email_verified.is_(False),
+                   or_(p.terms_accepted_at.isnot(None), p.token_created.isnot(None), p.verification_attempted_at.isnot(None)))
+    awaiting_review = and_(p.profile_type == 'manager', p.email_verified.is_(True), p.manager_decision.is_(None))
+    rows = (db.Session.query(p, u).join(u, u.id == p.user_id)
+            .filter(u.state.in_(['pending', 'active']), or_(pending, awaiting_review)))
+    try:
+        page = max(1, int(data_dict.get('page', 1)))
+    except (TypeError, ValueError):
+        raise tk.ValidationError({'page': [tk._('Invalid page')]})
+    total = rows.count()
+    page = min(page, max(1, (total + 24) // 25))
+    results = []
+    for profile, user in rows.order_by(p.created, p.id).offset((page - 1) * 25).limit(25):
+        item = _profile_dict(profile, user)
+        item.update(expired=bool(profile.token_created and _now() - profile.token_created >
+                                 datetime.timedelta(hours=_ttl_hours())),
+                    last_attempt=profile.verification_attempted_at.isoformat() if profile.verification_attempted_at else None,
+                    delivery=profile.verification_delivery, manual=bool(profile.verified_by),
+                    can_decide=_common.is_sysadmin(context) or (
+                        _new_organisation_request(profile) and user.id != _common_user_id(context)))
+        results.append(item)
+    return {'requests': results, 'total': total, 'page': page}
 
 
 @tk.side_effect_free
@@ -497,8 +566,8 @@ def _resolve_manager(data_dict):
     user = model.User.get(data_dict.get('id') or data_dict.get('user_id'))
     if user is None:
         raise tk.ObjectNotFound(tk._('User not found'))
-    profile = _profile_by_user(user.id)
-    if profile is None or profile.profile_type != u'manager':
+    profile = _locked_profile(user.id)
+    if user.is_deleted() or profile is None or profile.profile_type != u'manager':
         raise tk.ObjectNotFound(tk._('No manager request for this user'))
     return user, profile
 
@@ -558,6 +627,18 @@ def _grant_editor(subject_type, subject_id, user_id):
             predicate=u'editor', object_type=u'user', object_id=user_id))
 
 
+def _new_organisation_request(profile):
+    return profile.org_choice == 'new' and not profile.ckan_org_id
+
+
+def _check_decision_scope(context, user, profile):
+    if not _common.is_sysadmin(context):
+        own_new_decision = (profile.org_choice == 'new' and profile.manager_decision
+                            and profile.manager_reviewed_by == _common_user_id(context))
+        if user.id == _common_user_id(context) or not (_new_organisation_request(profile) or own_new_decision):
+            raise tk.NotAuthorized(tk._('Only a CKAN administrator can handle this request.'))
+
+
 def c4w_manager_approve(context, data_dict):
     """Grant a verified manager their organisation and activate them.
 
@@ -571,13 +652,16 @@ def c4w_manager_approve(context, data_dict):
     from ckanext.c4w.logic import helpers as c4w_helpers
 
     user, profile = _resolve_manager(data_dict)
+    _check_decision_scope(context, user, profile)
     if profile.manager_decision == u'approved':
         return dict(_profile_dict(profile, user), existed=True)
+    if profile.manager_decision == 'rejected':
+        raise tk.ValidationError({'account': [tk._('This request has already been rejected.')]})
     if not profile.email_verified:
         raise tk.ValidationError(
             {'email_verified': [tk._('The e-mail is not verified yet')]})
 
-    site = _site_context()
+    site = dict(_site_context(), defer_commit=True)
     details = db.load_extras(profile.registration_details)
     org_id = profile.ckan_org_id
     if profile.org_choice == u'new' or not org_id:
@@ -598,8 +682,10 @@ def c4w_manager_approve(context, data_dict):
         org = tk.get_action('organization_show')(dict(site), {'id': org_id})
         org_title = org.get('title') or org.get('name')
         capacity = details.get('requested_org_role') or u'editor'
-    tk.get_action('organization_member_create')(dict(site), {
-        'id': org_id, 'username': user.name, 'role': capacity})
+    # organization_member_create drops defer_commit when it calls member_create.
+    # Keep the membership and decision inside the locked profile transaction.
+    tk.get_action('member_create')(dict(site), {
+        'id': org_id, 'object': user.id, 'object_type': 'user', 'capacity': capacity})
 
     db.ensure_mappers()
     c4w_org = _c4w_organisation_for(org_id, org_title, profile, user)
@@ -633,12 +719,17 @@ def c4w_manager_approve(context, data_dict):
 
 
 def c4w_manager_reject(context, data_dict):
-    """Record a rejection. The account stays pending; reversible."""
+    """Decline the organisation request and retain the verified account."""
     tk.check_access('c4w_manager_reject', context, data_dict)
     from ckan.model.meta import Session
     from ckanext.c4w.logic import mail
 
     user, profile = _resolve_manager(data_dict)
+    _check_decision_scope(context, user, profile)
+    if profile.manager_decision == 'rejected':
+        return _profile_dict(profile, user)
+    if profile.manager_decision == 'approved' or not profile.email_verified:
+        raise tk.ValidationError({'account': [tk._('Only verified requests awaiting review can be rejected.')]})
     profile.manager_decision = u'rejected'
     profile.manager_reviewed_by = _common_user_id(context)
     profile.manager_reviewed_at = _now()
@@ -683,6 +774,9 @@ def get_actions():
         'c4w_verify_email': c4w_verify_email,
         'c4w_verification_resend': c4w_verification_resend,
         'c4w_user_profile_show': c4w_user_profile_show,
+        'c4w_account_queue': c4w_account_queue,
+        'c4w_account_resend': c4w_account_resend,
+        'c4w_account_verify_manually': c4w_account_verify_manually,
         'c4w_manager_list': c4w_manager_list,
         'c4w_manager_approve': c4w_manager_approve,
         'c4w_manager_reject': c4w_manager_reject,
@@ -709,6 +803,11 @@ def _sysadmin(context, data_dict):
     return {'success': False, 'msg': tk._('Not authorized')}
 
 
+@tk.auth_allow_anonymous_access
+def _reviewer(context, data_dict):
+    return {'success': is_account_reviewer(context.get('auth_user_obj'))}
+
+
 def get_auth_functions():
     return {
         'c4w_profile_preferences_update': _signed_in,
@@ -718,6 +817,9 @@ def get_auth_functions():
         'c4w_verification_resend': _anyone,
         'c4w_user_profile_show': _signed_in,
         'c4w_manager_list': _sysadmin,
-        'c4w_manager_approve': _sysadmin,
-        'c4w_manager_reject': _sysadmin,
+        'c4w_account_queue': _reviewer,
+        'c4w_account_resend': _reviewer,
+        'c4w_account_verify_manually': _sysadmin,
+        'c4w_manager_approve': _reviewer,
+        'c4w_manager_reject': _reviewer,
     }

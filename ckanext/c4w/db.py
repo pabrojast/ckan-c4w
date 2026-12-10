@@ -574,6 +574,11 @@ c4w_user_profile_table = Table(
     Column('verification_token_hash', types.UnicodeText),
     Column('token_created', types.DateTime),
     Column('verified_at', types.DateTime),
+    Column('verification_attempted_at', types.DateTime),
+    Column('verification_delivery', types.UnicodeText),
+    Column('verified_by', types.UnicodeText),
+    Column('verification_reason', types.UnicodeText),
+    Column('verification_evidence', types.UnicodeText),
     Column('org_choice', types.UnicodeText),
     Column('ckan_org_id', types.UnicodeText),
     Column('org_name_requested', types.UnicodeText),
@@ -673,6 +678,13 @@ c4w_review_mail_table = Table(
     Column('complete', types.Boolean, nullable=False, default=False),
 )
 
+c4w_account_reviewer_table = Table(
+    'c4w_account_reviewer', metadata,
+    Column('user_id', types.UnicodeText, primary_key=True),
+    Column('created', types.DateTime, nullable=False, default=_utcnow),
+)
+
+
 c4w_portal_admin_table = Table(
     'c4w_portal_admin', metadata,
     Column('user_id', types.UnicodeText, primary_key=True),
@@ -697,6 +709,7 @@ c4w_deletion_table = Table(
 _ALL_TABLES = [
     c4w_review_mail_table,
     c4w_portal_admin_table,
+    c4w_account_reviewer_table,
     c4w_project_claim_table,
     c4w_deletion_table,
     c4w_content_revision_table,
@@ -791,6 +804,10 @@ class C4wReviewMail(DomainObject):
     pass
 
 
+class C4wAccountReviewer(DomainObject):
+    pass
+
+
 class C4wPortalAdmin(DomainObject):
     pass
 
@@ -842,6 +859,7 @@ def _ensure_mappers():
     mapper(C4wProjectRevision, c4w_project_revision_table)
     mapper(C4wContentRevision, c4w_content_revision_table)
     mapper(C4wReviewMail, c4w_review_mail_table)
+    mapper(C4wAccountReviewer, c4w_account_reviewer_table)
     mapper(C4wPortalAdmin, c4w_portal_admin_table)
     mapper(C4wProjectClaim, c4w_project_claim_table)
     mapper(C4wDeletion, c4w_deletion_table)
@@ -870,6 +888,11 @@ def ensure_mappers():
 #
 # Tuples are (table_name, column_name, column_sql_type).
 _AUTO_HEAL_COLUMNS = [
+    ('c4w_user_profile', 'verification_attempted_at', 'TIMESTAMP'),
+    ('c4w_user_profile', 'verification_delivery', 'TEXT'),
+    ('c4w_user_profile', 'verified_by', 'TEXT'),
+    ('c4w_user_profile', 'verification_reason', 'TEXT'),
+    ('c4w_user_profile', 'verification_evidence', 'TEXT'),
     ('c4w_dataset', 'measurement_count', 'BIGINT'),
     ('c4w_dataset', 'mapped_site_count', 'INTEGER'),
     ('c4w_project_claim', 'working_copy', 'TEXT'),
