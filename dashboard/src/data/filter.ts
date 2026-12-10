@@ -4,6 +4,7 @@ import type {
   Grain,
   MapBounds,
   ParamSeries,
+  ObservationSeries,
   SiteIndex,
   SiteValue,
   Sites,
@@ -47,7 +48,7 @@ export function usesView(state: AppState): boolean {
 
 /** Posiciones de `series` que pasan el filtro actual. */
 export function filterRecords(
-  series: ParamSeries,
+  series: ObservationSeries,
   sites: Sites,
   state: AppState,
   view: boolean,
@@ -57,7 +58,7 @@ export function filterRecords(
   const { country, periodFrom, periodTo, selectedSite } = state;
   const dimFilters = Object.entries(state.dims).filter(([, v]) => v != null) as [string, number][];
 
-  for (let i = 0; i < series.value.length; i++) {
+  for (let i = 0; i < series.site.length; i++) {
     const period = series.period[i];
     if (period < periodFrom || period > periodTo) continue;
     const s = series.site[i];

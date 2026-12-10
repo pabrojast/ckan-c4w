@@ -12,6 +12,7 @@ the uploader can see what was dropped and why.
 """
 import collections
 import csv
+import json
 import math
 import os
 import struct
@@ -31,7 +32,7 @@ class ParamSpool(object):
 
     __slots__ = ('key', 'source', 'label', 'unit', 'typed_unit', 'family',
                  'bins', 'normalise', 'path', 'count', 'raw_count', '_fh',
-                 '_buf', 'sites')
+                 '_buf', 'sites', 'reported', 'report_unit', 'report_factor')
 
     def __init__(self, param, path):
         self.key = param['key']
@@ -51,6 +52,18 @@ class ParamSpool(object):
         self._fh = None
         self._buf = []
         self.sites = set()
+        self.reported = None
+        self.report_unit = None
+        self.report_factor = 1.0
+
+    def write_reported(self, site, period, qualifier, bounds, raw_unit):
+        if self.reported is None:
+            self.reported = open(self.path + '.reported', 'w', encoding='utf-8')
+            self.report_unit = raw_unit or self.unit
+            if self.normalise != 'none' and raw_unit:
+                self.report_factor = units.canonical(raw_unit)[1] or 1.0
+        self.reported.write(json.dumps([site, period, qualifier, bounds]) + '\n')
+        self.sites.add(site)
 
     def write(self, site, period, value):
         if self._fh is None:
@@ -68,6 +81,8 @@ class ParamSpool(object):
 
     def close(self):
         self.flush()
+        if self.reported is not None:
+            self.reported.close()
         if self._fh is not None:
             self._fh.close()
             self._fh = None
@@ -123,6 +138,20 @@ def _country_from(kind, raw, site_id):
     return None
 
 
+def _reported_bounds(qualifier, lower, upper, raw):
+    """Return the published bounds, an empty tuple for exact, or None if ambiguous."""
+    qualifier = {'≤': '<=', '≥': '>='}.get(qualifier, qualifier)
+    if qualifier in ('<', '<=') and not lower:
+        return qualifier, [upper or raw]
+    if qualifier in ('>', '>=') and not upper:
+        return qualifier, [lower or raw]
+    if lower and upper and qualifier.lower() in ('', 'range', 'interval'):
+        return 'range', [lower, upper]
+    if not lower and not upper and qualifier == '=':
+        return ()
+    return None
+
+
 class _Reader(object):
     """Per-file column positions resolved from the spec."""
 
@@ -142,6 +171,9 @@ class _Reader(object):
             self.param = _column(index, long_spec['parameter'], 'long.parameter')
             self.value = _column(index, long_spec['value'], 'long.value')
             self.unit = _column(index, long_spec['unit'], 'long.unit', required=False)
+            fields = {name.strip().lower().replace(' ', '_'): pos for name, pos in index.items()}
+            self.bounds = tuple(fields.get(name) for name in ('qualifier', 'lower_bound', 'upper_bound'))
+            self.has_bounds = any(pos is not None for pos in self.bounds)
             self.wide = None
         else:
             self.param = self.value = self.unit = None
@@ -388,10 +420,40 @@ def ingest(paths, spec, workdir, limits, progress=None):
                         raw_unit = None
                         if cols.unit is not None:
                             raw_unit = cols.cell(row, cols.unit).strip() or spool.typed_unit
-                        value = convert(spool, cols.cell(row, cols.value), raw_unit)
-                        if value is None:
+                        elif cols.has_bounds:
+                            raw_unit = spool.typed_unit or None
+                        if (cols.has_bounds and spool.normalise == 'none' and spool.unit
+                                and raw_unit and spool.unit != raw_unit):
+                            rejected['unit_mismatch:%s:%s' % (code, raw_unit)] += 1
                             continue
-                        spool.write(site, period, value)
+                        raw = cols.cell(row, cols.value)
+                        reported = ()
+                        if cols.has_bounds:
+                            qualifier, lower, upper = (cols.cell(row, pos).strip() for pos in cols.bounds)
+                            if qualifier or lower or upper:
+                                reported = _reported_bounds(qualifier, lower, upper, raw)
+                                if reported is None:
+                                    rejected['invalid_qualified_result'] += 1
+                                    continue
+                        if reported:
+                            operator, raw_bounds = reported
+                            bounds = []
+                            for bound in raw_bounds:
+                                number = convert(spool, bound, raw_unit)
+                                if number is None:
+                                    break
+                                bounds.append(number)
+                            if len(bounds) != len(raw_bounds):
+                                continue
+                            if len(bounds) == 2 and bounds[0] > bounds[1]:
+                                rejected['invalid_qualified_result'] += 1
+                                continue
+                            spool.write_reported(site, period, operator, bounds, raw_unit)
+                        else:
+                            value = convert(spool, raw, raw_unit)
+                            if value is None:
+                                continue
+                            spool.write(site, period, value)
                         wrote = True
 
                     if wrote:

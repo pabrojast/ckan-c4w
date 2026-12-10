@@ -7,6 +7,12 @@ export const es: Record<MessageKey, string> = {
   "boot.missingDetail": "No se pudo leer el paquete de datos. Si el dataset se acaba de subir, puede que aún se esté procesando.",
   "boot.errorTitle": "No se pudo cargar el parámetro",
 
+  "reported.title": "Mediciones reportadas",
+  "reported.note": "Estas mediciones incluyen límites de detección o intervalos. La tabla conserva los resultados reportados por el proyecto.",
+  "reported.result": "Resultado reportado",
+  "reported.previous": "Anterior",
+  "reported.next": "Siguiente",
+
   "mast.count": "Total del conjunto · {sites} sitios · {records} registros",
   "mast.source": "Fuente",
 

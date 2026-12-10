@@ -1,4 +1,4 @@
-import type { Meta, ParameterMeta, ParamSeries, Sites } from "../data/types";
+import type { Meta, ParameterMeta, ObservationSeries, Sites } from "../data/types";
 import { periodToInput } from "../data/periods";
 import type { I18n } from "../i18n";
 import { escapeCsv, slug } from "../util/format";
@@ -11,7 +11,7 @@ export function bindCsv(
   meta: Meta,
   sites: Sites,
   i18n: I18n,
-  getContext: () => { series: ParamSeries; records: number[]; param: ParameterMeta } | null,
+  getContext: () => { series: ObservationSeries; records: number[]; param: ParameterMeta } | null,
 ): void {
   const button = role<HTMLButtonElement>(root, "csv");
   const { t } = i18n;
@@ -29,7 +29,7 @@ export function bindCsv(
       t("csv.period"),
       t("csv.lat"),
       t("csv.lon"),
-      t("csv.value"),
+      "result" in series ? t("reported.result") : t("csv.value"),
       t("csv.unit"),
       t("csv.samples"),
       ...dims.map((d) => d.key),
@@ -48,7 +48,7 @@ export function bindCsv(
         periodToInput(series.period[i], grain),
         sites.lat[s],
         sites.lon[s],
-        series.value[i],
+        "result" in series ? escapeCsv(series.result[i]) : series.value[i],
         escapeCsv(param.unit),
         series.samples[i],
       ];

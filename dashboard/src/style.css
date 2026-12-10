@@ -728,3 +728,12 @@
 
 .c4w-dash.has-no-map .c4w-dash__map-pane { display: none; }
 .c4w-dash.has-no-map .c4w-dash__workspace { grid-template-columns: minmax(0, 1fr); }
+
+.c4w-dash.has-reported-results .c4w-dash__workspace,
+.c4w-dash.has-reported-results .c4w-dash__kpis { display: none; }
+.c4w-dash__reported { padding: 1rem; overflow-x: auto; }
+.c4w-dash__reported h3 { margin: 0; }
+.c4w-dash__reported table { width: 100%; border-collapse: collapse; }
+.c4w-dash__reported caption { caption-side: top; text-align: start; font-weight: 600; }
+.c4w-dash__reported th, .c4w-dash__reported td { text-align: start; padding: .45rem; border-bottom: 1px solid #dce5eb; }
+.c4w-dash__reported-pages { display: flex; gap: .75rem; align-items: center; justify-content: end; margin-top: .75rem; }

@@ -37,6 +37,7 @@ export type ParameterMeta = {
   /** false cuando los percentiles colapsan (casi todo en el límite de
    *  detección): se avisa en vez de pintar un gradiente vacío de información. */
   reliableScale: boolean;
+  resultType?: "reported";
 };
 
 export type DimensionValue = { id: number; label: string; count: number };
@@ -93,6 +94,9 @@ export type ParamSeries = {
   /** Cuántas mediciones crudas resumió esta mediana. */
   samples: number[];
 };
+
+export type ReportedSeries = Omit<ParamSeries, "value"> & { result: string[] };
+export type ObservationSeries = ParamSeries | ReportedSeries;
 
 export type MapBounds = {
   west: number;

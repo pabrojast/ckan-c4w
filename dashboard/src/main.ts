@@ -1,6 +1,6 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
-import type { Grain, Meta, ParamSeries, Sites } from "./data/types";
+import type { Grain, Meta, ObservationSeries, Sites } from "./data/types";
 import { LoadError, createLoader } from "./data/load";
 import {
   comparisonMode,
@@ -21,6 +21,7 @@ import { bindSitePicker } from "./ui/site-picker";
 import { bindFilters } from "./ui/filters";
 import { bindLegend } from "./ui/legend";
 import { bindStats } from "./ui/stats";
+import { bindReported } from "./ui/reported";
 import { bindCsv } from "./ui/csv";
 import { role, roleOrNull } from "./ui/dom";
 import { formatCount } from "./util/format";
@@ -77,12 +78,13 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
 
   // La serie del parámetro activo. `null` mientras se está pidiendo el archivo,
   // que es el único momento en que el dashboard no tiene datos que dibujar.
-  let series: ParamSeries | null = null;
+  let series: ObservationSeries | null = null;
   let loadedParam = -1;
   let records: number[] = [];
 
   const syncFilters = bindFilters(root, meta, sites, store, i18n);
   const renderLegend = bindLegend(root, i18n);
+  const renderReported = bindReported(root, sites, grain, i18n);
   const renderStats = bindStats(root, i18n);
   bindCsv(root, meta, sites, i18n, () =>
     series ? { series, records, param: meta.parameters[store.get().param] } : null,
@@ -130,7 +132,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     coverage.hidden = false;
     coverage.textContent = mappedSites === 0 ? t("map.noCoordinates") : t("map.coverage", { mapped: formatCount(mappedSites, locale), total: formatCount(sites.id.length, locale) });
   }
-  const map = mappedSites ? createMap(role(root, "map"), {
+  const map = mappedSites && meta.parameters.some(p => p.resultType !== "reported") ? createMap(role(root, "map"), {
     sites,
     styleUrl: cfg.basemap,
     // El crédito del dataset ya está en la cabecera; aquí sólo el mapa base.
@@ -143,7 +145,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
       store.set({ selectedSite: site, bounds: null });
     },
     onBoundsChange(bounds) {
-      if (completeMap) store.set({ bounds });
+      if (completeMap && meta.parameters[store.get().param].resultType !== "reported") store.set({ bounds });
     },
   }) : null;
 
@@ -153,11 +155,11 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
   });
 
   const timeline = createTimeline(role<HTMLCanvasElement>(root, "chart-trend"), grain, i18n, map ? (period, pointGrain) => {
-    if (!series) return;
+    if (!series || !("value" in series)) return;
     map?.fitTo(valuesBySite(series, recordsInPeriod(series, records, period, grain, pointGrain)));
   } : undefined);
   const histogram = createHistogram(role<HTMLCanvasElement>(root, "chart-distribution"), i18n, map ? (bin) => {
-    if (!series) return;
+    if (!series || !("value" in series)) return;
     const hits = recordsInBin(series, records, meta.parameters[store.get().param].breaks, bin);
     map?.fitTo(valuesBySite(series, hits));
   } : undefined);
@@ -219,6 +221,15 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
       eligible = new Set(rows.map(i => series!.site[i]));
     }
     sitePicker.sync(state.selectedSite, eligible);
+    const reported = "result" in series;
+    root.classList.toggle("has-reported-results", reported);
+    role(root, "reported").hidden = !reported;
+    if ("result" in series) {
+      records = mapRecords;
+      syncFilters();
+      renderReported(series, records, param.label, param.unit);
+      return;
+    }
     const items = valuesBySite(series, mapRecords);
     // Los gráficos siguen al encuadre; el mapa no, o se filtraría a sí mismo.
     records = filterRecords(series, sites, refit ? { ...state, bounds: null } : state, true);

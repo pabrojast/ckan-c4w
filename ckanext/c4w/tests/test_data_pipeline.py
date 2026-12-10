@@ -511,3 +511,42 @@ def test_unlocated_stations_keep_observations_and_zero(tmp_path):
     assert result.bbox == [2, 1, 2, 1]
     assert result.row_count == 3 and not result.rejected
     result.close()
+
+
+def test_reported_ranges_limits_and_exact_results_share_a_parameter(tmp_path):
+    path = tmp_path / 'reported.csv'
+    path.write_text(
+        'site,lat,lon,date,parameter,value,unit,qualifier,lower_bound,upper_bound\n'
+        'S,1,2,2026-01-01,N,0.2,mg/L,<,,0.2\n'
+        'S,1,2,2026-01-01,N,200,ug/L,<,,200\n'
+        'S,1,2,2026-01-01,N,350,ug/L,,200,500\n'
+        'S,1,2,2026-01-01,N,150,ug/L,,,\n'
+        'S,1,2,2026-01-01,N,300,ug/L,,500,200\n'
+        'S,1,2,2026-01-01,N,350,ug/L,unknown,200,500\n'
+    )
+    spec = mapping.normalise({
+        'layout': 'long', 'site': {'id': 'site', 'lat': 'lat', 'lon': 'lon'},
+        'date': {'column': 'date', 'format': '%Y-%m-%d', 'grain': 'day'},
+        'long': {'parameter': 'parameter', 'value': 'value', 'unit': 'unit', 'discover': True},
+    })
+    result = pipeline.run([str(path)], spec, {})
+    param = json.loads(result.files['meta.json'])['parameters'][0]
+    series = json.loads(result.files['p/0.json'])
+    assert (param['resultType'], param['unit'], param['measurements']) == ('reported', 'mg/L', 4)
+    assert result.summary['rejected'] == {'invalid_qualified_result': 2}
+    assert 'value' not in series
+    assert dict(zip(series['result'], series['samples'])) == {'<0.2': 2, '0.2–0.5': 1, '0.15': 1}
+    assert series['period'] == [20260101] * 3
+
+
+def test_small_exact_dataset_builds_without_changing_the_mapping(tmp_path):
+    path = tmp_path / 'small.csv'
+    path.write_text('site,lat,lon,date,depth\nA,1,2,2026-01-01,0.5\n')
+    spec = mapping.normalise({
+        'layout': 'wide', 'site': {'id': 'site', 'lat': 'lat', 'lon': 'lon'},
+        'date': {'column': 'date', 'format': '%Y-%m-%d', 'grain': 'day'},
+        'parameters': [{'source': 'depth'}]})
+    result = pipeline.run([str(path)], spec, {})
+    assert result.summary['measurement_count'] == 1
+    assert json.loads(result.files['p/0.json'])['value'] == [0.5]
+    assert not spec['filters']['include_sparse_series']

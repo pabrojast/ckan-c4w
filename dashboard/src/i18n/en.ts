@@ -5,6 +5,12 @@ export const en = {
   "boot.missingDetail": "The data bundle could not be read. If the dataset was just uploaded, it may still be processing.",
   "boot.errorTitle": "Could not load the parameter",
 
+  "reported.title": "Reported measurements",
+  "reported.note": "These measurements include detection limits or ranges. The table preserves the results reported by the project.",
+  "reported.result": "Reported result",
+  "reported.previous": "Previous",
+  "reported.next": "Next",
+
   "mast.count": "Dataset total · {sites} sites · {records} records",
   "mast.source": "Source",
 

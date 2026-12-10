@@ -19,7 +19,7 @@ from ckanext.c4w.data.ingest import RECORD, RECORD_SIZE
 _READ_BYTES = RECORD_SIZE * 65536
 
 
-def _iter_records(path):
+def iter_records(path):
     """(period, site, value) tuples -- period first so tuples sort by the
     grouping key with no key function."""
     with open(path, 'rb') as fh:
@@ -70,14 +70,14 @@ def aggregate_spool(path, chunk_records=1000000):
     if total == 0:
         return
     if total <= chunk_records:
-        for item in _grouped(sorted(_iter_records(path))):
+        for item in _grouped(sorted(iter_records(path))):
             yield item
         return
 
     sidecars = []
     try:
         batch = []
-        for record in _iter_records(path):
+        for record in iter_records(path):
             batch.append(record)
             if len(batch) >= chunk_records:
                 batch.sort()
@@ -90,7 +90,7 @@ def aggregate_spool(path, chunk_records=1000000):
             sidecar = u'%s.sort%d' % (path, len(sidecars))
             _write_sorted(batch, sidecar)
             sidecars.append(sidecar)
-        merged = heapq.merge(*[_iter_records(s) for s in sidecars])
+        merged = heapq.merge(*[iter_records(s) for s in sidecars])
         for item in _grouped(merged):
             yield item
     finally:
