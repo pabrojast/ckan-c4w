@@ -36,7 +36,7 @@ def account_queue():
         result = tk.get_action('c4w_account_queue')({}, {'page': request.args.get('page', 1)})
     except tk.ValidationError:
         tk.abort(400, tk._('Invalid page'))
-    response = make_response(tk.render('c4w/admin_accounts.html', extra_vars={'queue': result, 'sysadmin': user.sysadmin}))
+    response = make_response(tk.render('c4w/admin_accounts.html', extra_vars={'queue': result}))
     response.headers['Cache-Control'] = 'private, no-store'
     return response
 
