@@ -4,7 +4,12 @@
 .c4w-explorer .ex-header h1 {font-size:clamp(2.1rem,4vw,3.6rem);line-height:1.06;margin:0 0 .5rem}
 .ex-header p,.ex-panel>p {margin:.4rem 0;color:#40595c}
 .ex-header button,.ex-legend button {background:white;color:var(--ex-accent);border:1px solid var(--ex-line);border-radius:4px;padding:.45rem .8rem}
-.ex-filters {display:grid;grid-template-columns:1.5fr 1fr 1.4fr .65fr .65fr auto;align-items:end;gap:.75rem;padding:1rem;background:#f0f6f5;border:1px solid var(--ex-line);border-radius:6px}
+.ex-filter-panel {background:#f0f6f5;border:1px solid var(--ex-line);border-radius:6px}
+.ex-filter-panel>summary {display:flex;align-items:center;gap:.55rem;min-height:44px;padding:.55rem 1rem;cursor:pointer;color:var(--ex-accent);font-weight:650;list-style:none}
+.ex-filter-panel>summary::-webkit-details-marker {display:none}
+.ex-filter-panel>summary svg:last-child {margin-inline-start:auto}
+.ex-filter-panel[open]>summary svg:last-child {transform:rotate(180deg)}
+.ex-filters {display:grid;grid-template-columns:1.5fr 1fr 1.4fr .65fr .65fr auto;align-items:end;gap:.75rem;padding:0 1rem 1rem}
 .ex-filters label {display:grid;gap:.35rem;margin:0;font-weight:600;min-width:0}
 .ex-filters select,.ex-filters input {width:100%;min-width:0;background:white;color:#183c41;border:1px solid #839b9c;border-radius:4px;height:2.8rem;padding:.4rem .55rem;font:inherit;font-weight:400}
 .ex-filters button {min-height:2.8rem}
@@ -20,6 +25,12 @@
 .ex-panel h3,.ex-results article h3 {font-size:1.15rem;margin:0 0 .35rem}
 .ex-map {height:clamp(300px,45vh,520px);border:1px solid var(--ex-line);border-radius:6px;margin:.8rem 0;overflow:hidden;background:#dceff2}
 .ex-map-error {height:auto;padding:1rem}
+.ex-map-legend,.ex-map-scale {display:flex;align-items:center;gap:.4rem}
+.ex-map-legend {flex-wrap:wrap;font-size:.88rem;color:#40595c}
+.ex-map-legend strong {margin-inline-end:.4rem}
+.ex-map-scale i {width:6px;height:6px;background:#398f86;border:1px solid #24756c;border-radius:50%}
+.ex-map-scale i:nth-child(2) {width:12px;height:12px}
+.ex-map-scale i:last-child {width:20px;height:20px}
 .ex-note,.ex-results h2 span {color:#496466;font-weight:400}
 .ex-chart {height:clamp(12rem,24vh,14rem);position:relative;min-width:0}
 .ex-panel[data-annual] {max-width:56rem}
@@ -69,6 +80,8 @@
 .ex-jump a,.ex-results-links a,.ex-cell a {color:var(--ex-accent);text-decoration:underline;text-underline-offset:.15em}
 .ex-results-head,.ex-results-links {display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
 .ex-results-head {justify-content:space-between;margin-bottom:.8rem}
+.ex-order {display:inline-flex;align-items:center;flex-wrap:wrap;gap:.45rem;font-weight:600;margin:0}
+.ex-order select {max-width:100%;min-height:44px;border:1px solid #839b9c;border-radius:4px;background:white;color:var(--ex-ink);padding:.35rem .6rem;font:inherit;font-weight:400}
 .ex-results h2 b {font-weight:inherit}
 .ex-map-results:not([hidden]) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;margin:.6rem 0}
 .ex-map-results a {color:var(--ex-accent);font-weight:600}
@@ -84,6 +97,16 @@
 .ex-cell li {display:grid;gap:.12rem;border-top:1px solid var(--ex-line);padding:.4rem 0}
 .ex-cell li span {color:#40595c}
 @media(max-width:620px){.ex-filters .ex-choice {grid-column:1/-1}}
+@media(max-width:620px){
+  .c4w-explorer .ex-header {gap:.5rem;margin:.75rem 0 1rem}
+  .ex-header button {min-height:44px}
+  .ex-filters>.c4w-btn {grid-column:1/-1}
+  .ex-metrics {margin:1rem 0;padding:.75rem 0}
+  .ex-panel,.ex-analysis,.ex-results {margin:1.25rem 0}
+  .ex-results-head,.ex-results-links {gap:.6rem 1rem}
+  .ex-results-links {width:100%}
+  .ex-order {flex-basis:100%}
+}
 .ex-cell-sheet:not([hidden]) {display:grid;gap:.6rem;background:#f4f9f8;border:1px solid var(--ex-line);border-inline-start:4px solid var(--ex-accent);border-radius:5px;padding:.8rem 1rem}
 .ex-cell-sheet .ex-cell {max-height:none;overflow:visible}
 .ex-cell-sheet button {justify-self:start;background:white;color:var(--ex-accent);border:1px solid #839b9c;border-radius:4px;min-height:2.5rem;padding:.35rem .75rem}

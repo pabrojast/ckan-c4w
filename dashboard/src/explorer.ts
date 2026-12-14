@@ -33,8 +33,45 @@ type Cell = [lon: number, lat: number, measurements: number, sources: [string, n
 type MapBounds = [[number, number], [number, number]];
 const overviewOptions = {padding: 35, maxZoom: 5};
 
+function mountResultOrder(root: HTMLElement) {
+  const list = root.querySelector<HTMLElement>("[data-result-list]")!;
+  const select = root.querySelector<HTMLSelectElement>("select[name=sort]");
+  const rows = Array.from(list.querySelectorAll<HTMLElement>("article"), node => ({
+    node, slug: node.id.slice("dataset-".length), count: Number(node.dataset.measurements), rank: Number(node.dataset.nameRank),
+  }));
+  let area: Map<string, number> | null = null;
+
+  function render() {
+    if (!select) return;
+    const count = (row: typeof rows[number]) => area ? area.get(row.slug) ?? 0 : row.count;
+    rows.sort((a, b) => (select.value === "name" ? 0 : count(b) - count(a)) || a.rank - b.rank);
+    rows.forEach(({node}, index) => {
+      if (list.children[index] !== node) list.insertBefore(node, list.children[index]);
+    });
+  }
+  function setOrder(url: URL) {
+    if (select?.value === "name") url.searchParams.set("sort", "name");
+    else url.searchParams.delete("sort");
+    return url;
+  }
+  function updateChipLinks() {
+    for (const link of root.querySelectorAll<HTMLAnchorElement>(".ex-chips a")) link.href = setOrder(new URL(link.href)).href;
+  }
+  select?.addEventListener("change", () => {
+    render();
+    history.replaceState(history.state, "", setOrder(new URL(location.href)));
+    updateChipLinks();
+  });
+  if (select) window.addEventListener("popstate", () => {
+    select.value = new URL(location.href).searchParams.get("sort") === "name" ? "name" : "";
+    render();
+    updateChipLinks();
+  });
+  return (counts: Map<string, number> | null) => { area = counts; render(); };
+}
+
 function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bounds: MapBounds,
-  locale: string, onVisibleCells: (visible: Set<number> | null, slugs: Set<string>) => void): void {
+  locale: string, onVisibleCells: (visible: Set<number> | null, samples: Map<string, number>) => void): void {
   const heading = root.querySelector<HTMLElement>("[data-area-heading]")!;
   const fullHeading = heading.textContent!;
   const total = root.querySelector<HTMLElement>("[data-result-count]")!;
@@ -71,7 +108,7 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
     bar.hidden = !active;
     resetButtons.forEach(button => { button.hidden = !active; });
     empty.hidden = !active || samples.size > 0;
-    onVisibleCells(visible, new Set(samples.keys()));
+    onVisibleCells(visible, samples);
 
     const {lng, lat} = map.getCenter();
     const camera = [lng, lat, map.getZoom()];
@@ -143,7 +180,7 @@ function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale:
   const [lon, lat, count, sources, parameters] = cell;
   const panel = element("div", {class: "ex-cell"});
   const number = new Intl.NumberFormat(locale);
-  panel.append(element("strong", {class: "ex-cell-total"}, `${mapElement.dataset.count} · ${number.format(count)}`),
+  panel.append(element("strong", {class: "ex-cell-total"}, `${mapElement.dataset.measurementLabel} · ${number.format(count)}`),
     element("p", {}, `${mapElement.dataset.center} · ${number.format(lat)}°, ${number.format(lon)}°`));
   const labels = parameters.map(i => names[i]).sort((a, b) => a.localeCompare(b, locale));
   if (labels.length <= 2) {
@@ -162,14 +199,15 @@ function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale:
     const item = element("li");
     const title = article.querySelector("h3")!.textContent!.trim();
     const link = element("a", {href: "#" + article.id}, title);
-    item.append(link, element("span", {}, `${mapElement.dataset.count} · ${number.format(samples)}`));
+    item.append(link, element("span", {}, `${mapElement.dataset.measurementLabel} · ${number.format(samples)}`));
     const dashboard = article.querySelector<HTMLAnchorElement>("[data-dashboard]");
     if (dashboard) item.append(element("a", {href: dashboard.href}, dashboard.textContent!.trim()));
     list.append(item);
   }
   return panel;
 }
-function observationMap(root: HTMLElement, el: HTMLElement, locale: string, onArea?: (area: MapArea | null) => void): void {
+function observationMap(root: HTMLElement, el: HTMLElement, locale: string,
+  orderResults: (counts: Map<string, number> | null) => void, onArea?: (area: MapArea | null) => void): void {
   const cells: Cell[] = JSON.parse(el.dataset.cells!);
   const names: string[] = JSON.parse(el.dataset.names || "[]");
   const features = cells.map(([lon, lat, n], cell) => ({
@@ -261,8 +299,9 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string, onAr
   });
   map.on("mouseenter", "observations", () => {map.getCanvas().style.cursor = "pointer";});
   map.on("mouseleave", "observations", () => {map.getCanvas().style.cursor = "";});
-  filterMapResults(root, map, cells, bounds, locale, (visible, slugs) => {
-    onArea?.(visible ? {cells: Array.from(visible, i => gridCell(cells[i][0], cells[i][1])!), slugs} : null);
+  filterMapResults(root, map, cells, bounds, locale, (visible, samples) => {
+    orderResults(visible ? samples : null);
+    onArea?.(visible ? {cells: Array.from(visible, i => gridCell(cells[i][0], cells[i][1])!), slugs: new Set(samples.keys())} : null);
     if (selected !== null && (!visible || !visible.has(selected))) {
       popup?.remove();
       clearSelection();
@@ -276,6 +315,10 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string, onAr
 
 export function mountExplorer(root: HTMLElement): void {
   const i18n = createI18n(root.dataset.lang);
+  const panel = root.querySelector<HTMLDetailsElement>(".ex-filter-panel")!;
+  function openFilters() { panel.open = true; }
+  if (location.hash === "#explorer-filters") openFilters();
+  root.querySelector('a[href="#explorer-filters"]')?.addEventListener("click", openFilters);
   const country = root.querySelector<HTMLSelectElement>("select[name=country]")!;
   const parameter = root.querySelector<HTMLSelectElement>("select[name=parameter]")!;
   const options = Array.from(parameter.options, option => ({
@@ -303,9 +346,10 @@ export function mountExplorer(root: HTMLElement): void {
   const locale = root.dataset.lang || "en";
   const annual = root.querySelector<HTMLElement>("[data-annual]");
   const updateAnnual = annual ? mountAnnual(annual, locale) : undefined;
+  const orderResults = mountResultOrder(root);
   const map = root.querySelector<HTMLElement>("[data-ex-map]");
   if (map) {
-    try { observationMap(root, map, locale, updateAnnual); }
+    try { observationMap(root, map, locale, orderResults, updateAnnual); }
     catch { map.textContent = map.dataset.error || ""; map.classList.add("ex-map-error"); }
   }
   const share = root.querySelector<HTMLButtonElement>("[data-share]")!;
