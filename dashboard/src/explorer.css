@@ -57,3 +57,6 @@
 .ex-cell li {display:grid;gap:.12rem;border-top:1px solid var(--ex-line);padding:.4rem 0}
 .ex-cell li span {color:#40595c}
 @media(max-width:620px){.ex-filters .ex-choice {grid-column:1/-1}}
+.ex-cell-sheet:not([hidden]) {display:grid;gap:.6rem;background:#f4f9f8;border:1px solid var(--ex-line);border-inline-start:4px solid var(--ex-accent);border-radius:5px;padding:.8rem 1rem}
+.ex-cell-sheet .ex-cell {max-height:none;overflow:visible}
+.ex-cell-sheet button {justify-self:start;background:white;color:var(--ex-accent);border:1px solid #839b9c;border-radius:4px;min-height:2.5rem;padding:.35rem .75rem}

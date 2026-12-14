@@ -42,7 +42,7 @@
     {% if ex.cells %}
     <p>{{ label('Select a circle to see its datasets. Each circle covers a 2° grid cell. Larger circles have more measurements.') }}</p>
     <div class="ex-map" data-ex-map data-cells="{{ ex.cells|tojson|forceescape }}" data-land="{{ h.url_for_static('/c4w/maps/world-land-110m.json') }}" data-count="{{ label('Measurements') }}" data-sources="{{ label('Datasets in this area') }}" data-parameters="{{ label('Parameters') }}"
-         data-center="{{ label('Center of 2° cell') }}" data-names="{{ ex.map_parameter_names|tojson|forceescape }}" data-error="{{ label('Map unavailable. The dataset list is below.') }}" aria-label="{{ label('Observation map') }}"></div>
+         data-close="{{ label('Close details') }}" data-center="{{ label('Center of 2° cell') }}" data-names="{{ ex.map_parameter_names|tojson|forceescape }}" data-error="{{ label('Map unavailable. The dataset list is below.') }}" aria-label="{{ label('Observation map') }}"></div>
     {% else %}<p>{{ label('No mapped measurements for this selection.') }}</p>{% endif %}
     {% if ex.missing_map %}<p class="ex-note">{{ label('Datasets without mapped measurements') }} · {{ ex.missing_map }}</p>{% endif %}
   </section>
