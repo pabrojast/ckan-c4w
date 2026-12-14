@@ -45,11 +45,11 @@ function seriesGroup(section: HTMLElement, locale: string, reported: string, sam
       const color = colors[original.findIndex(l => l.seriesUrl === line.seriesUrl) % colors.length];
       return {label: line.title, data: years.map(y => byYear.get(y) ?? null),
         hidden: !(choices.get(line.seriesUrl) ?? (i < 4)), spanGaps: false, borderColor: color, backgroundColor: color,
-        borderDash: i % 2 ? [6, 3] : [], pointRadius: 3, borderWidth: 2};
+        borderDash: i % 2 ? [6, 3] : [], pointRadius: 3, borderWidth: 2, maxBarThickness: 40};
     });
     chart = new Chart(canvas, {type: samples ? "bar" : "line", data: {labels: years, datasets: sets},
       options: {responsive: true, maintainAspectRatio: false, animation: false, locale,
-        scales: {x: {ticks: {maxTicksLimit: 12}}, y: {beginAtZero: samples, ticks: samples ? {precision: 0} : {},
+        scales: {x: {ticks: {maxTicksLimit: 12, maxRotation: 0}}, y: {beginAtZero: samples, ticks: samples ? {precision: 0} : {},
           title: {display: true, text: samples ? samplesLabel : plotted[0].unit}}}}});
     plotted.forEach((line, i) => {
       const button = el("button", {type: "button", "aria-pressed": String(chart!.isDatasetVisible(i))}, line.title);
@@ -165,6 +165,7 @@ export function mountAnnual(panel: HTMLElement, locale: string): (area: MapArea 
   csv.onclick = () => downloadAnnual(display, area);
   retry.onclick = () => update(area, true);
   tools.hidden = false;
+  csv.hidden = false;
   update(null);
   return update;
 }
