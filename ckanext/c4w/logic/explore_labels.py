@@ -18,9 +18,16 @@ LABELS = {
         ('Se quitó el parámetro porque no está disponible en este país.', 'Le paramètre a été retiré car il est indisponible dans ce pays.'),
     'Clear filters': ('Limpiar filtros', 'Effacer les filtres'),
     'Observation map': ('Mapa de observaciones', 'Carte des observations'),
-    'Select a circle to see its datasets. Each circle covers a 2° grid cell. Larger circles have more measurements.':
-        ('Selecciona un círculo para ver sus datasets. Cada círculo cubre una celda de 2°. Los más grandes tienen más mediciones.',
-         'Sélectionnez un cercle pour voir ses jeux de données. Chaque cercle couvre une maille de 2°. Les grands cercles contiennent plus de mesures.'),
+    'Zoom or move the map to filter the dataset list. Select a circle for details. Larger circles show more measurements in a 2° grid cell.':
+        ('Acerca o mueve el mapa para filtrar la lista de datasets. Selecciona un círculo para ver el detalle. Los círculos más grandes indican más mediciones en una celda de 2°.',
+         'Zoomez ou déplacez la carte pour filtrer la liste des jeux de données. Sélectionnez un cercle pour voir le détail. Les grands cercles indiquent davantage de mesures dans une maille de 2°.'),
+    'Datasets in the visible area': ('Datasets en el área visible', 'Jeux de données dans la zone visible'),
+    'Measurements in the visible area': ('Mediciones en el área visible', 'Mesures dans la zone visible'),
+    'Total measurements': ('Mediciones totales', 'Nombre total de mesures'),
+    'Show all filtered datasets': ('Ver todos los resultados', 'Voir tous les résultats'),
+    'No datasets have mapped measurements here. Zoom out or move the map to another area.':
+        ('Ningún dataset tiene mediciones en esta zona del mapa. Aleja el zoom o desplázate a otra zona.',
+         'Aucun jeu de données ne contient de mesures cartographiées ici. Dézoomez ou déplacez la carte vers une autre zone.'),
     'Datasets without mapped measurements': ('Datasets sin mediciones en el mapa', 'Jeux de données sans mesures cartographiées'),
     'Dataset results': ('Datasets encontrados', 'Résultats par jeu de données'),
     'No datasets match these filters.': ('Ningún dataset coincide con estos filtros.', 'Aucun jeu de données ne correspond à ces filtres.'),

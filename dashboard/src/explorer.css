@@ -47,6 +47,11 @@
 .ex-jump a,.ex-results-links a,.ex-cell a {color:var(--ex-accent);text-decoration:underline;text-underline-offset:.15em}
 .ex-results-head,.ex-results-links {display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
 .ex-results-head {justify-content:space-between;margin-bottom:.8rem}
+.ex-results h2 b {font-weight:inherit}
+.ex-map-results:not([hidden]) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;margin:.6rem 0}
+.ex-map-results a {color:var(--ex-accent);font-weight:600}
+.ex-map-results button,.ex-results-links button {border:1px solid #839b9c;border-radius:4px;background:white;color:var(--ex-accent);min-height:2.5rem;padding:.35rem .75rem}
+.c4w-explorer .ex-results [hidden],.ex-map-results[hidden] {display:none}
 .c4w-explorer :is(#explorer-filters,#dataset-results,#observation-map,.ex-results article) {scroll-margin-top:6rem}
 .ex-results article:target {background:#eff7f5;box-shadow:inset .2rem 0 var(--ex-accent);padding-inline:1rem}
 .ex-cell-popup .maplibregl-popup-content {border-radius:6px;padding:.85rem 1rem;box-shadow:0 3px 15px #193d4133}

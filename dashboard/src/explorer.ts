@@ -29,6 +29,114 @@ export function applyExplorerLink(meta: Meta, sites: Sites, store: Store): void 
 }
 
 type Cell = [lon: number, lat: number, measurements: number, sources: [string, number][], parameters: number[]];
+type MapBounds = [[number, number], [number, number]];
+const overviewOptions = {padding: 35, maxZoom: 5};
+
+function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bounds: MapBounds,
+  locale: string, onVisibleCells: (visible: Set<number> | null) => void): void {
+  const heading = root.querySelector<HTMLElement>("[data-area-heading]")!;
+  const fullHeading = heading.textContent!;
+  const total = root.querySelector<HTMLElement>("[data-result-count]")!;
+  const bar = root.querySelector<HTMLElement>("[data-map-bar]")!;
+  const mapCount = bar.querySelector<HTMLElement>("[data-map-count]")!;
+  const empty = root.querySelector<HTMLElement>("[data-map-empty]")!;
+  const resetButtons = root.querySelectorAll<HTMLButtonElement>("[data-map-reset]");
+  const rows = Array.from(root.querySelectorAll<HTMLElement>(".ex-results article"), article => ({
+    article, slug: article.id.slice("dataset-".length),
+    local: article.querySelector<HTMLElement>("[data-area-measurements]"),
+  }));
+  const format = new Intl.NumberFormat(locale);
+  let active = false;
+  let pending = false;
+  let overviewZoom = map.getZoom();
+  let overviewBounds = map.getBounds();
+  let lastView = new URL(location.href).searchParams.get("view");
+
+  function render(visible: Set<number> | null): void {
+    const samples = new Map<string, number>();
+    for (const id of visible || []) {
+      for (const [slug, count] of cells[id][3]) samples.set(slug, (samples.get(slug) || 0) + count);
+    }
+    for (const {article, slug, local} of rows) {
+      article.hidden = active && !samples.has(slug);
+      if (local) {
+        local.hidden = !active;
+        if (samples.has(slug)) local.querySelector("strong")!.textContent = format.format(samples.get(slug)!);
+      }
+    }
+    const count = format.format(active ? samples.size : rows.length);
+    if (mapCount.textContent !== count) mapCount.textContent = total.textContent = count;
+    heading.textContent = active ? heading.dataset.areaHeading! : fullHeading;
+    bar.hidden = !active;
+    resetButtons.forEach(button => { button.hidden = !active; });
+    empty.hidden = !active || samples.size > 0;
+    onVisibleCells(visible);
+
+    const {lng, lat} = map.getCenter();
+    const camera = [lng, lat, map.getZoom()];
+    if (map.getBearing() || map.getPitch()) camera.push(map.getBearing(), map.getPitch());
+    const view = active ? camera.map(n => Number(n.toFixed(6))).join(",") : null;
+    const url = new URL(location.href);
+    if (view !== url.searchParams.get("view")) {
+      if (view) url.searchParams.set("view", view);
+      else url.searchParams.delete("view");
+      history.replaceState(history.state, "", url);
+    }
+    lastView = view;
+  }
+
+  function fitOverview(): void {
+    map.jumpTo({...map.cameraForBounds(bounds, overviewOptions), bearing: 0, pitch: 0});
+    overviewZoom = map.getZoom();
+    overviewBounds = map.getBounds();
+  }
+  function reset(): void {
+    active = pending = false;
+    fitOverview();
+    render(null);
+  }
+  resetButtons.forEach(button => button.addEventListener("click", () => {
+    const focusTarget = bar.contains(button) ? map.getCanvas() : root.querySelector<HTMLElement>("#dataset-results")!;
+    reset();
+    focusTarget.focus({preventScroll: true});
+  }));
+  map.on("resize", () => { if (!active) fitOverview(); });
+  map.on("moveend", event => {
+    if (event.originalEvent) active = true;
+    if (active) pending = true;
+  });
+  // Wait until tiles for the settled camera are drawn. A circle crossing a tile boundary can appear twice.
+  map.on("idle", () => {
+    if (!pending) return;
+    pending = false;
+    const visible = new Set(map.queryRenderedFeatures({layers: ["observations"]}).map(f => Number(f.properties.cell)));
+    // The initial world view can crop polar cells on a wide screen.
+    const area = map.getBounds();
+    const coversOverview = area.getWest() <= overviewBounds.getWest() + 0.001
+      && area.getEast() >= overviewBounds.getEast() - 0.001
+      && area.getSouth() <= overviewBounds.getSouth() + 0.001
+      && area.getNorth() >= overviewBounds.getNorth() - 0.001
+      && !map.getBearing() && !map.getPitch();
+    if (map.getZoom() <= overviewZoom + 0.01 && (coversOverview || visible.size === cells.length)) active = false;
+    render(active ? visible : null);
+  });
+
+  function restore(view: string | null): void {
+    const parts = view?.split(",") || [];
+    const [lng, lat, zoom, bearing = 0, pitch = 0] = parts.map(Number);
+    if ((parts.length === 3 || parts.length === 5) && parts.every(p => p.trim() && Number.isFinite(Number(p)))
+      && Math.abs(lng) <= 180 && Math.abs(lat) <= 85.052 && zoom >= map.getMinZoom() && zoom <= map.getMaxZoom()
+      && Math.abs(bearing) <= 180 && pitch >= 0 && pitch <= map.getMaxPitch()) {
+      active = pending = true;
+      map.jumpTo({center: [lng, lat], zoom, bearing, pitch});
+    } else reset();
+  }
+  if (lastView !== null) restore(lastView);
+  window.addEventListener("popstate", () => {
+    const view = new URL(location.href).searchParams.get("view");
+    if (view !== lastView) restore(view);
+  });
+}
 
 function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale: string): HTMLElement {
   const [lon, lat, count, sources, parameters] = cell;
@@ -60,7 +168,7 @@ function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale:
   }
   return panel;
 }
-function observationMap(el: HTMLElement, locale: string): void {
+function observationMap(root: HTMLElement, el: HTMLElement, locale: string): void {
   const cells: Cell[] = JSON.parse(el.dataset.cells!);
   const names: string[] = JSON.parse(el.dataset.names || "[]");
   const features = cells.map(([lon, lat, n], cell) => ({
@@ -68,11 +176,11 @@ function observationMap(el: HTMLElement, locale: string): void {
   })).sort((a, b) => b.properties.n - a.properties.n);
   const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
   const west = Math.min(...xs), east = Math.max(...xs), south = Math.min(...ys), north = Math.max(...ys);
+  const bounds: MapBounds = [[west - 2, Math.max(-84, south - 2)], [east + 2, Math.min(84, north + 2)]];
   const map = new WorldMap({
     container: el, center: [12, 18], zoom: 0.65, minZoom: 0, maxZoom: 7,
     renderWorldCopies: false, cooperativeGestures: true, attributionControl: false,
-    bounds: [[west - 2, Math.max(-84, south - 2)], [east + 2, Math.min(84, north + 2)]],
-    fitBoundsOptions: {padding: 35, maxZoom: 5},
+    bounds, fitBoundsOptions: overviewOptions,
     style: {version: 8, sources: {
       land: {type: "geojson", data: el.dataset.land!, attribution: "Natural Earth"},
       cells: {type: "geojson", data: {type: "FeatureCollection", features}},
@@ -152,6 +260,12 @@ function observationMap(el: HTMLElement, locale: string): void {
   });
   map.on("mouseenter", "observations", () => {map.getCanvas().style.cursor = "pointer";});
   map.on("mouseleave", "observations", () => {map.getCanvas().style.cursor = "";});
+  filterMapResults(root, map, cells, bounds, locale, visible => {
+    if (selected !== null && (!visible || !visible.has(selected))) {
+      popup?.remove();
+      clearSelection();
+    }
+  });
   new ResizeObserver(() => {
     map.resize();
     if (selected !== null && (el.clientWidth <= 720) === sheet.hidden) showCell(selected);
@@ -224,7 +338,7 @@ export function mountExplorer(root: HTMLElement): void {
   updateParameters();
   const map = root.querySelector<HTMLElement>("[data-ex-map]");
   if (map) {
-    try { observationMap(map, root.dataset.lang || "en"); }
+    try { observationMap(root, map, root.dataset.lang || "en"); }
     catch { map.textContent = map.dataset.error || ""; map.classList.add("ex-map-error"); }
   }
   root.querySelectorAll<HTMLElement>("[data-lines]").forEach(comparison);
