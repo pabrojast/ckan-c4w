@@ -1,4 +1,5 @@
-import { AttributionControl, Map as WorldMap, NavigationControl, Popup } from "maplibre-gl";
+import { AttributionControl, Map as WorldMap, Marker, NavigationControl, Popup } from "maplibre-gl";
+import places from "./map/places-110m.json";
 import { Chart } from "./charts/register";
 import type { Meta, Sites } from "./data/types";
 import type { Store } from "./state";
@@ -51,7 +52,28 @@ function observationMap(el: HTMLElement, locale: string): void {
   });
   map.addControl(new NavigationControl({showCompass: false}), "top-right");
   map.addControl(new AttributionControl({compact: true}));
-  map.on("load", () => { el.dataset.ready = "true"; });
+  // Self-hosted landmarks also give inland selections a geographic reference.
+  const labels: Marker[] = [];
+  function labelPlaces(): void {
+    labels.splice(0).forEach(marker => marker.remove());
+    if (map.getZoom() < 2) return;
+    const occupied: {x: number; y: number}[] = [];
+    for (const [name, lon, lat] of places as [string, number, number][]) {
+      if (!map.getBounds().contains([lon, lat])) continue;
+      const pos = map.project([lon, lat]);
+      if (occupied.some(p => Math.abs(pos.x - p.x) < 105 && Math.abs(pos.y - p.y) < 33)) continue;
+      const span = document.createElement("span");
+      span.className = "ex-place";
+      span.textContent = name;
+      span.setAttribute("aria-hidden", "true");
+      labels.push(new Marker({element: span, anchor: "bottom-left", offset: [3, -3]})
+        .setLngLat([lon, lat]).addTo(map));
+      occupied.push(pos);
+      if (labels.length === 16) break;
+    }
+  }
+  map.on("moveend", labelPlaces);
+  map.on("load", () => { labelPlaces(); el.dataset.ready = "true"; });
   map.on("click", "observations", event => {
     const feature = event.features?.[0];
     if (!feature || feature.geometry.type !== "Point") return;

@@ -67,6 +67,16 @@ def test_current_public_generations_and_feature_filters(monkeypatch):
         assert not query()['countries']
         store_index(db.Session, row, 2, files().__getitem__)
         assert query()['total'] == 16
+        second = db.C4wDataset(slug='other', title='Other study', approved=True, grain='day',
+                               bundle_generation=1, processing_status='ready')
+        db.Session.add(second)
+        db.Session.flush()
+        store_index(db.Session, second, 1, files().__getitem__)
+        options = dict(query()['parameters'])
+        assert options['public/limit'].endswith(' — Public')
+        assert options['other/limit'].endswith(' — Other study')
+        assert options['water-temperature'] == 'Water temperature · °C'
+        second.hidden = True
         row.hidden = True
         db.Session.flush()
         assert not query()['parameters'] and not query()['cells']
