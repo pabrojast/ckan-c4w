@@ -13,6 +13,8 @@ export function searchSelect(select: HTMLSelectElement, i18n: I18n) {
     create: false,
     hidePlaceholder: false,
     maxOptions: null,
+    // All options are local. A pending search could reopen the previous field after selection.
+    refreshThrottle: 0,
     searchField: ["text", "value"],
     placeholder: i18n.t("filter.typeToSearch"),
     wrapperClass: "ts-wrapper c4w-search-select",
