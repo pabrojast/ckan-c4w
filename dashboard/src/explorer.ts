@@ -64,7 +64,7 @@ function observationMap(el: HTMLElement, locale: string): void {
   const cells: Cell[] = JSON.parse(el.dataset.cells!);
   const names: string[] = JSON.parse(el.dataset.names || "[]");
   const features = cells.map(([lon, lat, n], cell) => ({
-    type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [lon, lat] }, properties: { n, cell },
+    type: "Feature" as const, id: cell, geometry: { type: "Point" as const, coordinates: [lon, lat] }, properties: { n, cell },
   })).sort((a, b) => b.properties.n - a.properties.n);
   const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
   const west = Math.min(...xs), east = Math.max(...xs), south = Math.min(...ys), north = Math.max(...ys);
@@ -80,7 +80,8 @@ function observationMap(el: HTMLElement, locale: string): void {
       {id: "water", type: "background", paint: {"background-color": "#dceff2"}},
       {id: "land", type: "fill", source: "land", paint: {"fill-color": "#fafaf3", "fill-outline-color": "#b6c8c2"}},
       {id: "observations", type: "circle", source: "cells", paint: {
-        "circle-color": "#067569", "circle-opacity": 0.76, "circle-stroke-color": "#fcffff", "circle-stroke-width": 1,
+        "circle-color": "#067569", "circle-opacity": 0.76, "circle-stroke-color": ["case", ["boolean", ["feature-state", "selected"], false], "#163d54", "#fcffff"],
+        "circle-stroke-width": ["case", ["boolean", ["feature-state", "selected"], false], 3, 1],
         "circle-radius": ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "n"]]], 0, 3, 5, 5, 10, 9, 16, 16],
       }},
     ]},
@@ -109,16 +110,52 @@ function observationMap(el: HTMLElement, locale: string): void {
   }
   map.on("moveend", labelPlaces);
   map.on("load", () => { labelPlaces(); el.dataset.ready = "true"; });
+  const sheet = element("section", {class: "ex-cell-sheet", "aria-label": el.dataset.sources!, tabindex: "-1"});
+  sheet.hidden = true;
+  el.after(sheet);
+  let selected: number | null = null;
+  let popup: Popup | null = null;
+  function clearSelection(): void {
+    if (selected !== null) map.removeFeatureState({source: "cells", id: selected}, "selected");
+    selected = null;
+    sheet.hidden = true;
+    sheet.replaceChildren();
+  }
+  function dismissSheet(): void {
+    clearSelection();
+    map.getCanvas().focus({preventScroll: true});
+  }
+  sheet.addEventListener("keydown", event => { if (event.key === "Escape") dismissSheet(); });
+  function showCell(index: number): void {
+    popup?.remove();
+    clearSelection();
+    selected = index;
+    const cell = cells[index];
+    map.setFeatureState({source: "cells", id: index}, {selected: true});
+    const panel = cellPopup(el, cell, names, locale);
+    if (el.clientWidth <= 720) {
+      const close = element("button", {type: "button"}, el.dataset.close);
+      close.onclick = dismissSheet;
+      sheet.replaceChildren(panel, close);
+      sheet.hidden = false;
+      sheet.focus({preventScroll: true});
+      sheet.scrollIntoView({block: "nearest"});
+    } else {
+      popup = new Popup({maxWidth: "22rem", className: "ex-cell-popup"})
+        .setLngLat([cell[0], cell[1]]).setDOMContent(panel).addTo(map);
+      popup.once("close", () => { popup = null; clearSelection(); });
+    }
+  }
   map.on("click", "observations", event => {
     const feature = event.features?.[0];
-    if (!feature || feature.geometry.type !== "Point") return;
-    const cell = cells[feature.properties.cell];
-    new Popup({maxWidth: "min(22rem, 90%)", className: "ex-cell-popup"})
-      .setLngLat([cell[0], cell[1]]).setDOMContent(cellPopup(el, cell, names, locale)).addTo(map);
+    if (feature) showCell(feature.properties.cell);
   });
   map.on("mouseenter", "observations", () => {map.getCanvas().style.cursor = "pointer";});
   map.on("mouseleave", "observations", () => {map.getCanvas().style.cursor = "";});
-  new ResizeObserver(() => map.resize()).observe(el);
+  new ResizeObserver(() => {
+    map.resize();
+    if (selected !== null && (el.clientWidth <= 720) === sheet.hidden) showCell(selected);
+  }).observe(el);
 }
 
 type Line = {title: string; key: string; unit: string; reported: boolean; points: [number, number, number | null][]};

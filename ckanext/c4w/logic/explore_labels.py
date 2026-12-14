@@ -11,6 +11,7 @@ LABELS = {
     'Show datasets': ('Ver datasets', 'Afficher les jeux de données'),
     'View dataset list': ('Ver lista de datasets', 'Voir la liste des jeux de données'),
     'Edit filters': ('Editar filtros', 'Modifier les filtres'),
+    'Close details': ('Cerrar ficha', 'Fermer la fiche'),
     'Center of 2° cell': ('Centro de celda de 2°', 'Centre de la maille de 2°'),
     'Datasets in this area': ('Datasets en esta zona', 'Jeux de données dans cette zone'),
     'Parameter cleared because it is unavailable in this country.':
