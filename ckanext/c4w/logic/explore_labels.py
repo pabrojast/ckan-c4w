@@ -41,6 +41,7 @@ LABELS = {
     'View files': ('Ver archivos', 'Voir les fichiers'), 'Parameters': ('Parámetros', 'Paramètres'),
     'Declared coverage': ('Cobertura declarada', 'Couverture déclarée'), 'Years with data': ('Años con datos', 'Années avec données'),
     'Annual comparison': ('Comparación anual', 'Comparaison annuelle'), 'Year': ('Año', 'Année'),
+    'How the comparison is calculated': ('Cómo se calcula la comparación', 'Comment la comparaison est calculée'),
     'Annual comparison in the visible area': ('Comparación anual del área visible', 'Comparaison annuelle dans la zone visible'),
     'Show on chart': ('Mostrar en el gráfico', 'Afficher sur le graphique'),
     'Measurements per year': ('Mediciones por año', 'Mesures par an'),
