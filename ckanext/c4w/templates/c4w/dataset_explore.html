@@ -45,23 +45,35 @@
          data-close="{{ label('Close details') }}" data-center="{{ label('Center of 2° cell') }}" data-names="{{ ex.map_parameter_names|tojson|forceescape }}" data-error="{{ label('Map unavailable. The dataset list is below.') }}" aria-label="{{ label('Observation map') }}"></div>
     <div class="ex-map-results" data-map-bar hidden>
       <a href="#dataset-results"><span role="status">{{ label('Datasets in the visible area') }} (<span data-map-count></span>)</span> ↓</a>
+      {% if ex.lines %}<a href="#annual-comparison">{{ label('Annual comparison') }} ↓</a>{% endif %}
       <button type="button" data-map-reset>{{ label('Show all filtered datasets') }}</button>
     </div>
     {% else %}<p>{{ label('No mapped measurements for this selection.') }}</p>{% endif %}
     {% if ex.missing_map %}<p class="ex-note">{{ label('Datasets without mapped measurements') }} · {{ ex.missing_map }}</p>{% endif %}
   </section>
   {% if ex.lines %}
-  <section class="ex-panel"><h2>{{ label('Annual comparison') }}</h2>
+  <section class="ex-panel" data-annual data-loading="{{ label('Calculating the annual comparison for this area…') }}"
+           data-empty="{{ label('No annual observations in the visible area.') }}" data-error="{{ label('The annual comparison for this area could not be loaded.') }}"
+           data-reported="{{ label('Reported ranges or limits') }}" data-count="{{ label('Measurements') }}">
+    <h2 id="annual-comparison" tabindex="-1" data-area-title="{{ label('Annual comparison in the visible area') }}">{{ label('Annual comparison') }}</h2>
     <p>{{ label('Annual medians of published site-period values. Each value has equal weight. Lines are grouped by the time resolution of the source.') }}</p>
+    <div class="ex-annual-tools" hidden>
+      <label>{{ label('Show on chart') }} <select data-annual-metric><option value="median">{{ label('Annual median') }}</option><option value="samples">{{ label('Measurements per year') }}</option></select></label>
+      <button type="button" data-annual-csv>{{ label('Download annual table (CSV)') }}</button>
+    </div>
+    <p class="ex-filter-notice" role="status" data-annual-status></p>
+    <button type="button" data-annual-retry hidden>{{ label('Try again') }}</button>
+    <div data-annual-groups>
     {% for grain, lines in ex.lines|groupby('grain') %}
     <section class="ex-series" data-lines="{{ lines|tojson|forceescape }}">
       <h3>{{ label({'day':'Daily','month':'Monthly','year':'Yearly'}.get(grain, grain)) }} · {{ ex.parameter_name }}</h3>
       <div class="ex-chart" hidden><canvas aria-label="{{ label('Annual comparison') }}" role="img"></canvas></div>
+      <div class="ex-legend" hidden></div>
       <details><summary>{{ label('View annual values') }}</summary>
         <div class="ex-table"><table><thead><tr>{% for title in ['Source','Year','Measurements','Annual median'] %}<th scope="col">{{ label(title) }}</th>{% endfor %}</tr></thead>
         <tbody>{% for line in lines %}{% for year, samples, median in line.points %}<tr><td>{{ line.title }}</td><td>{{ year }}</td><td>{{ h.c4w_number(samples) }}</td><td>{% if median is not none %}{{ '%.5g'|format(median) }} {{ line.unit }}{% else %}{{ label('Reported ranges or limits') }}{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody></table></div>
       </details>
-    </section>{% endfor %}
+    </section>{% endfor %}</div>
   </section>
   {% else %}<p class="ex-note">{{ label('Select a parameter to compare annual observations.') }}</p>{% endif %}
   {% endif %}

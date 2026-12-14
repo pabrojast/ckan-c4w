@@ -3,7 +3,8 @@ import { createI18n } from "./i18n";
 import { el as element } from "./ui/dom";
 import { searchSelect } from "./ui/search-select";
 import places from "./map/places-110m.json";
-import { Chart } from "./charts/register";
+import { mountAnnual, type MapArea } from "./annual-comparison";
+import { gridCell } from "./data/annual-area";
 import type { Meta, Sites } from "./data/types";
 import type { Store } from "./state";
 
@@ -33,7 +34,7 @@ type MapBounds = [[number, number], [number, number]];
 const overviewOptions = {padding: 35, maxZoom: 5};
 
 function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bounds: MapBounds,
-  locale: string, onVisibleCells: (visible: Set<number> | null) => void): void {
+  locale: string, onVisibleCells: (visible: Set<number> | null, slugs: Set<string>) => void): void {
   const heading = root.querySelector<HTMLElement>("[data-area-heading]")!;
   const fullHeading = heading.textContent!;
   const total = root.querySelector<HTMLElement>("[data-result-count]")!;
@@ -70,7 +71,7 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
     bar.hidden = !active;
     resetButtons.forEach(button => { button.hidden = !active; });
     empty.hidden = !active || samples.size > 0;
-    onVisibleCells(visible);
+    onVisibleCells(visible, new Set(samples.keys()));
 
     const {lng, lat} = map.getCenter();
     const camera = [lng, lat, map.getZoom()];
@@ -168,7 +169,7 @@ function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale:
   }
   return panel;
 }
-function observationMap(root: HTMLElement, el: HTMLElement, locale: string): void {
+function observationMap(root: HTMLElement, el: HTMLElement, locale: string, onArea?: (area: MapArea | null) => void): void {
   const cells: Cell[] = JSON.parse(el.dataset.cells!);
   const names: string[] = JSON.parse(el.dataset.names || "[]");
   const features = cells.map(([lon, lat, n], cell) => ({
@@ -260,7 +261,8 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string): voi
   });
   map.on("mouseenter", "observations", () => {map.getCanvas().style.cursor = "pointer";});
   map.on("mouseleave", "observations", () => {map.getCanvas().style.cursor = "";});
-  filterMapResults(root, map, cells, bounds, locale, visible => {
+  filterMapResults(root, map, cells, bounds, locale, (visible, slugs) => {
+    onArea?.(visible ? {cells: Array.from(visible, i => gridCell(cells[i][0], cells[i][1])!), slugs} : null);
     if (selected !== null && (!visible || !visible.has(selected))) {
       popup?.remove();
       clearSelection();
@@ -270,44 +272,6 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string): voi
     map.resize();
     if (selected !== null && (el.clientWidth <= 720) === sheet.hidden) showCell(selected);
   }).observe(el);
-}
-
-type Line = {title: string; key: string; unit: string; reported: boolean; points: [number, number, number | null][]};
-const colors = ["#006e67", "#b34c16", "#5749a3", "#00679b", "#9b3979", "#51551a"];
-function comparison(el: HTMLElement): void {
-  const lines: Line[] = JSON.parse(el.dataset.lines!);
-  const numeric = lines.filter(l => !l.reported);
-  if (!numeric.length) return;
-  const wrap = el.querySelector<HTMLElement>(".ex-chart")!;
-  wrap.hidden = false;
-  const observed = numeric.flatMap(line => line.points.map(p => p[0]));
-  const first = Math.min(...observed), last = Math.max(...observed);
-  const years = Array.from({length: last - first + 1}, (_, i) => i + first);
-  const chart = new Chart(wrap.querySelector("canvas")!, {
-    type: "line", data: {labels: years, datasets: numeric.map((line, index) => {
-      const byYear = new Map(line.points.map(([year,,v]) => [year, v]));
-      return {label: line.title, data: years.map(year => byYear.get(year) ?? null), hidden: index >= 4,
-        spanGaps: false, borderColor: colors[index % colors.length], backgroundColor: colors[index % colors.length],
-        borderDash: index % 2 ? [6, 3] : [], pointRadius: 3, borderWidth: 2};
-    })}, options: {responsive: true, maintainAspectRatio: false, animation: false,
-      scales: {x: {ticks: {maxTicksLimit: 12}}, y: {title: {display: true, text: numeric[0].unit}}}},
-  });
-  const legend = document.createElement("div");
-  legend.className = "ex-legend";
-  numeric.forEach((line, i) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = line.title;
-    button.style.borderInlineStartColor = colors[i % colors.length];
-    button.setAttribute("aria-pressed", String(chart.isDatasetVisible(i)));
-    button.onclick = () => {
-      chart.setDatasetVisibility(i, !chart.isDatasetVisible(i));
-      button.setAttribute("aria-pressed", String(chart.isDatasetVisible(i)));
-      chart.update();
-    };
-    legend.append(button);
-  });
-  wrap.after(legend);
 }
 
 export function mountExplorer(root: HTMLElement): void {
@@ -336,12 +300,14 @@ export function mountExplorer(root: HTMLElement): void {
   country.addEventListener("change", updateParameters);
   parameter.addEventListener("change", () => { notice.textContent = ""; });
   updateParameters();
+  const locale = root.dataset.lang || "en";
+  const annual = root.querySelector<HTMLElement>("[data-annual]");
+  const updateAnnual = annual ? mountAnnual(annual, locale) : undefined;
   const map = root.querySelector<HTMLElement>("[data-ex-map]");
   if (map) {
-    try { observationMap(root, map, root.dataset.lang || "en"); }
+    try { observationMap(root, map, locale, updateAnnual); }
     catch { map.textContent = map.dataset.error || ""; map.classList.add("ex-map-error"); }
   }
-  root.querySelectorAll<HTMLElement>("[data-lines]").forEach(comparison);
   const share = root.querySelector<HTMLButtonElement>("[data-share]")!;
   if (navigator.clipboard) {
     share.hidden = false;

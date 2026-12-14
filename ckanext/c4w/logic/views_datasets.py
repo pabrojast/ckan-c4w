@@ -116,6 +116,9 @@ def dataset_bundle(slug, name):
     except tk.ValidationError:
         return tk.abort(404, tk._('Not found'))
 
+    generation = request.args.get('generation')
+    if generation is not None and generation != str(blob['generation']):
+        return Response(status=409, headers={'Cache-Control': 'no-store'})
     etag = u'"%s"' % blob['etag']
     if request.headers.get('If-None-Match') == etag:
         response = Response(status=304)

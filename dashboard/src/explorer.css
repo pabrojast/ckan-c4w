@@ -24,6 +24,12 @@
 .ex-chart {height:280px;position:relative}
 .ex-series,.ex-results article {padding:1rem 0;border-top:1px solid var(--ex-line)}
 .ex-series h3 {margin-bottom:.75rem}
+.ex-annual-tools {display:flex;gap:.75rem 1.25rem;align-items:center;flex-wrap:wrap;margin:.8rem 0}
+.ex-annual-tools label {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:0}
+.ex-annual-tools :is(select,button),[data-annual-retry] {border:1px solid #839b9c;border-radius:4px;background:white;color:var(--ex-ink);min-height:2.5rem;padding:.35rem .7rem}
+.ex-annual-tools :disabled {opacity:.55}
+.c4w-explorer [data-annual] [hidden] {display:none}
+#annual-comparison {scroll-margin-top:6rem}
 .ex-legend button {font-size:.9rem;border-inline-start-width:5px}
 .ex-legend button[aria-pressed="false"] {color:#59696b;background:#eff2f1;text-decoration:line-through}
 .ex-table {max-height:24rem;overflow:auto}
