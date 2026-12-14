@@ -1,4 +1,5 @@
 {% extends "c4w/base.html" %}
+{% import 'c4w/macros/ui.html' as ui with context %}
 {% block subtitle %}{{ label('Global data explorer') }}{% endblock %}
 {% block styles %}{{ super() }}
 <link rel="stylesheet" href="{{ h.c4w_dashboard_asset('c4w-dashboard.css') }}">
@@ -13,6 +14,8 @@
     <div><h1>{{ label('Global data explorer') }}</h1><p>{{ label('Explore water observations by country, parameter and year.') }}</p></div>
     <button type="button" hidden data-share data-copied="{{ label('Link copied') }}">{{ label('Share view') }}</button>
   </header>
+  <details class="ex-filter-panel" {% if not invalid %}data-facet-panel{% endif %} open>
+    <summary>{{ ui.icon('filter') }} <span>{{ label('Filters') }}{% if chips %} ({{ chips|length }}){% endif %}</span> {{ ui.icon('chevron-down', 'c4w-icon--sm') }}</summary>
   <form id="explorer-filters" class="ex-filters" tabindex="-1" method="get" action="{{ h.c4w_url('dataset_explore') }}#dataset-results">
     <label>{{ label('Search') }}<input type="search" name="q" placeholder="{{ label('Dataset, source or parameter') }}" value="{{ filters.q }}"></label>
     {% for key, title, placeholder, options in [('country','Country','All countries',ex.countries),('parameter','Parameter','All parameters',ex.parameters)] %}
@@ -27,10 +30,11 @@
     <label>{{ label(title) }}<input type="number" name="{{ key }}" min="1" max="9999" placeholder="—" value="{{ filters[key] }}"></label>{% endfor %}
     <button type="submit" class="c4w-btn">{{ label('Show datasets') }}</button>
   </form>
+  </details>
   <p class="ex-filter-notice" role="status" data-reset-notice="{{ label('Parameter cleared because it is unavailable in this country.') }}"></p>
   {% if chips %}<div class="ex-chips">{% for key, value, url in chips %}
     <a rel="nofollow" href="{{ url }}" aria-label="{{ label('Remove') }} {{ label({'q':'Search','country':'Country','parameter':'Parameter','from':'From year','to':'To year'}[key]) }} {{ value }}">{{ label({'q':'Search','country':'Country','parameter':'Parameter','from':'From year','to':'To year'}[key]) }} · {{ value }} ×</a>
-    {% endfor %}<a href="{{ h.c4w_url('dataset_explore') }}">{{ label('Clear filters') }}</a></div>{% endif %}
+    {% endfor %}<a href="{{ h.c4w_url('dataset_explore', **order) }}">{{ label('Clear filters') }}</a></div>{% endif %}
   <dl class="ex-metrics">
     <div><dt>{{ label('Datasets') }}</dt><dd>{{ ex.results|length }}</dd><dd class="ex-jump"><a href="#dataset-results">{{ label('View dataset list') }} ↓</a></dd></div>
     <div><dt>{{ label('Measurements') }}</dt><dd>{{ h.c4w_number(ex.total) }}</dd></div>
@@ -41,9 +45,13 @@
   <section class="ex-panel">
     <h2 id="observation-map" tabindex="-1">{{ label('Observation map') }}</h2>
     {% if ex.cells %}
-    <p>{{ label('Zoom or move the map to filter the datasets and the annual comparison. Select a circle for details. Larger circles show more measurements in a 2° grid cell.' if ex.lines else 'Zoom or move the map to filter the dataset list. Select a circle for details. Larger circles show more measurements in a 2° grid cell.') }}</p>
-    <div class="ex-map" data-ex-map data-cells="{{ ex.cells|tojson|forceescape }}" data-land="{{ h.url_for_static('/c4w/maps/world-land-110m.json') }}" data-count="{{ label('Measurements') }}" data-sources="{{ label('Datasets in this area') }}" data-parameters="{{ label('Parameters') }}"
+    <p>{{ label('Zoom or move the map to filter the datasets and the annual comparison. Select a circle for details.' if ex.lines else 'Zoom or move the map to filter the dataset list. Select a circle for details.') }}</p>
+    <div class="ex-map" data-ex-map data-cells="{{ ex.cells|tojson|forceescape }}" data-land="{{ h.url_for_static('/c4w/maps/world-land-110m.json') }}" data-measurement-label="{{ label('Measurements') }}" data-sources="{{ label('Datasets in this area') }}" data-parameters="{{ label('Parameters') }}"
          data-close="{{ label('Close details') }}" data-center="{{ label('Center of 2° cell') }}" data-names="{{ ex.map_parameter_names|tojson|forceescape }}" data-error="{{ label('Map unavailable. The dataset list is below.') }}" aria-label="{{ label('Observation map') }}"></div>
+    <div class="ex-map-legend"><strong>{{ label('Measurements per 2° cell') }}</strong>
+      <span class="ex-map-scale" aria-hidden="true">{{ label('Fewer') }}<i></i><i></i><i></i>{{ label('More') }}</span>
+      <span class="c4w-sr-only">{{ label('Larger circles indicate more measurements.') }}</span>
+    </div>
     <div class="ex-map-results" data-map-bar hidden>
       <a href="#dataset-results"><span role="status">{{ label('Datasets in the visible area') }} (<span data-map-count></span>)</span> ↓</a>
       {% if ex.lines %}<a href="#annual-comparison">{{ label('Annual comparison') }} <span class="ex-chart-direction" aria-hidden="true"></span></a>{% endif %}
@@ -85,10 +93,17 @@
   {% endif %}
   <section class="ex-results">
     <div class="ex-results-head"><h2 id="dataset-results" tabindex="-1"><b data-area-heading="{{ label('Datasets in the visible area') }}">{{ label('Dataset results') }}</b> <span>(<span data-result-count>{{ ex.results|length }}</span>)</span></h2>
-      <div class="ex-results-links">{% if ex.cells %}<button type="button" data-map-reset hidden>{{ label('Show all filtered datasets') }}</button>{% endif %}<a href="#explorer-filters">{{ label('Edit filters') }}</a>{% if ex.cells %}<a href="#observation-map">{{ label('Observation map') }}</a>{% endif %}</div></div>
+      <div class="ex-results-links">
+        {% if ex.results|length > 1 %}
+        <label class="ex-order">{{ label('Sort by') }}
+          <select name="sort" form="explorer-filters"><option value="">{{ label('Most measurements') }}</option><option value="name"{% if order %} selected{% endif %}>{{ label('Dataset name (A–Z)') }}</option></select>
+        </label><noscript><button type="submit" form="explorer-filters">{{ label('Apply order') }}</button></noscript>
+        {% elif order %}<input type="hidden" name="sort" value="name" form="explorer-filters">{% endif %}
+        {% if ex.cells %}<button type="button" data-map-reset hidden>{{ label('Show all filtered datasets') }}</button>{% endif %}<a href="#explorer-filters">{{ label('Edit filters') }}</a>{% if ex.cells %}<a href="#observation-map">{{ label('Observation map') }}</a>{% endif %}</div></div>
     {% if ex.cells %}<p data-map-empty hidden>{{ label('No datasets have mapped measurements here. Zoom out or move the map to another area.') }}</p>{% endif %}
     {% if invalid %}<p role="alert">{{ label('Enter years from 1 to 9999, with the start before or equal to the end.') }}</p>{% endif %}
-    {% for row in ex.results %}<article id="dataset-{{ row.slug }}" tabindex="-1">
+    <div data-result-list>
+    {% for row in ex.results %}<article id="dataset-{{ row.slug }}" tabindex="-1" data-name-rank="{{ row.name_rank }}" data-measurements="{{ row.count }}">
       <div><h3><a href="{{ row.detail }}">{{ row.title }}</a></h3>{% if row.source %}<p>{{ row.source }}</p>{% endif %}
       {% if row.labels %}
       <p>{% if row.mapped %}<span data-area-measurements hidden>{{ label('Measurements in the visible area') }} <strong></strong> · </span>{% endif %}{{ label('Total measurements') }} <strong>{{ h.c4w_number(row.count) }}</strong> · {{ row.years[0] }}{% if row.years[0] != row.years[-1] %}–{{ row.years[-1] }}{% endif %}
@@ -101,6 +116,7 @@
       <div class="ex-actions">{% if row.dashboard %}<a href="{{ row.dashboard }}" data-dashboard>{{ label('Open dashboard') }} →</a>{% endif %}
       {% if row.download %}<a href="{{ row.download }}" rel="nofollow">{{ label('Download data' if row.files == 1 else 'View files') }}</a>{% endif %}</div>
     </article>{% else %}<h3>{{ label('No datasets match these filters.') }}</h3><p>{{ label('Remove a filter or widen the year range.') }}</p>{% endfor %}
+    </div>
   </section>
 </div>
 {% endblock %}

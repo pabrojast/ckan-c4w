@@ -171,7 +171,8 @@ def dataset_explore():
     lang = (tk.h.lang() or 'en')[:2]
     lang = lang if lang in ('en', 'es', 'fr') else 'en'
     filters = {k: request.args.get(k, '').strip()[:180] for k in ('q', 'country', 'parameter', 'from', 'to')}
-    values = dict(filters)
+    order = {'sort': 'name'} if request.args.get('sort') == 'name' else {}
+    values = dict(filters, **order)
     for name in ('from', 'to'):
         if values[name]:
             values[name] = int(values[name]) if re.fullmatch('[0-9]{1,4}', values[name]) else 0
@@ -183,8 +184,8 @@ def dataset_explore():
         if value:
             rest = {k: v for k, v in filters.items() if k != key and v}
             name = {'country': data['country_name'], 'parameter': data['parameter_name']}.get(key, value)
-            chips.append((key, name, c4w_helpers.c4w_url('dataset_explore', **rest)))
+            chips.append((key, name, c4w_helpers.c4w_url('dataset_explore', **rest, **order)))
     return tk.render('c4w/dataset_explore.html', extra_vars={
         'ex': data, 'filters': filters, 'chips': chips, 'invalid': invalid,
-        'label': translator(lang), 'lang': lang,
+        'label': translator(lang), 'lang': lang, 'order': order,
     })

@@ -18,12 +18,20 @@ LABELS = {
         ('Se quitó el parámetro porque no está disponible en este país.', 'Le paramètre a été retiré car il est indisponible dans ce pays.'),
     'Clear filters': ('Limpiar filtros', 'Effacer les filtres'),
     'Observation map': ('Mapa de observaciones', 'Carte des observations'),
-    'Zoom or move the map to filter the dataset list. Select a circle for details. Larger circles show more measurements in a 2° grid cell.':
-        ('Acerca o mueve el mapa para filtrar la lista de datasets. Selecciona un círculo para ver el detalle. Los círculos más grandes indican más mediciones en una celda de 2°.',
-         'Zoomez ou déplacez la carte pour filtrer la liste des jeux de données. Sélectionnez un cercle pour voir le détail. Les grands cercles indiquent davantage de mesures dans une maille de 2°.'),
-    'Zoom or move the map to filter the datasets and the annual comparison. Select a circle for details. Larger circles show more measurements in a 2° grid cell.':
-        ('Acerca o mueve el mapa para filtrar los datasets y la comparación anual. Selecciona un círculo para ver el detalle. Los círculos más grandes indican más mediciones en una celda de 2°.',
-         'Zoomez ou déplacez la carte pour filtrer les jeux de données et la comparaison annuelle. Sélectionnez un cercle pour voir le détail. Les grands cercles indiquent davantage de mesures dans une maille de 2°.'),
+    'Filters': ('Filtros', 'Filtres'),
+    'Zoom or move the map to filter the dataset list. Select a circle for details.':
+        ('Acerca o mueve el mapa para filtrar la lista de datasets. Selecciona un círculo para ver el detalle.',
+         'Zoomez ou déplacez la carte pour filtrer la liste des jeux de données. Sélectionnez un cercle pour voir le détail.'),
+    'Zoom or move the map to filter the datasets and the annual comparison. Select a circle for details.':
+        ('Acerca o mueve el mapa para filtrar los datasets y la comparación anual. Selecciona un círculo para ver el detalle.',
+         'Zoomez ou déplacez la carte pour filtrer les jeux de données et la comparaison annuelle. Sélectionnez un cercle pour voir le détail.'),
+    'Measurements per 2° cell': ('Mediciones por celda de 2°', 'Mesures par maille de 2°'),
+    'Larger circles indicate more measurements.': ('Los círculos más grandes indican más mediciones.', 'Les grands cercles indiquent davantage de mesures.'),
+    'Fewer': ('Menos', 'Moins'), 'More': ('Más', 'Plus'),
+    'Sort by': ('Ordenar por', 'Trier par'),
+    'Most measurements': ('Más mediciones', 'Nombre de mesures décroissant'),
+    'Dataset name (A–Z)': ('Nombre del dataset (A–Z)', 'Nom du jeu de données (A–Z)'),
+    'Apply order': ('Aplicar orden', 'Appliquer le tri'),
     'Datasets in the visible area': ('Datasets en el área visible', 'Jeux de données dans la zone visible'),
     'Measurements in the visible area': ('Mediciones en el área visible', 'Mesures dans la zone visible'),
     'Total measurements': ('Mediciones totales', 'Nombre total de mesures'),

@@ -54,7 +54,8 @@ def test_current_public_generations_and_feature_filters(monkeypatch):
         db.Session.add(db.C4wDataset(slug='metadata', title='Metadata only', approved=True))
         db.Session.commit()
         assert db.unique_slug(db.C4wDataset, 'Explore') == 'explore-2'
-        assert len(query()['results']) == 2
+        assert [r['slug'] for r in query()['results']] == ['public', 'metadata']
+        assert [(r['slug'], r['name_rank']) for r in query(sort='name')['results']] == [('metadata', 0), ('public', 1)]
         result = query(parameter='water-temperature', country='CA', **{'from': 2020, 'to': 2021})
         cell, = result['cells']
         assert cell[:4] == [-79, 45, 2, [['public', 2]]]

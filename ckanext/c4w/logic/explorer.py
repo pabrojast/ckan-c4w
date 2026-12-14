@@ -151,7 +151,11 @@ def catalogue(filters, lang):
             cell_sources[cell].append([dsrow.slug, samples])
         map_grid.update(local_grid)
         all_years.update(years)
-    results.sort(key=lambda r: (-r['count'], r['title']))
+    results.sort(key=lambda r: (fold(r['title']), r['slug']))
+    for rank, row in enumerate(results):
+        row['name_rank'] = rank
+    if filters.get('sort') != 'name':
+        results.sort(key=lambda r: -r['count'])
     lines.sort(key=lambda l: (l['grain'] or '', l['title'], l['key']))
     cells = [[(int(k) % 180) * 2 - 179, (int(k) // 180) * 2 - 89, n, sorted(cell_sources[k], key=lambda item: -item[1]),
               sorted(cell_parameters[k])] for k, n in map_grid.items()]
