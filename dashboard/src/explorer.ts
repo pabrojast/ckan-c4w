@@ -41,8 +41,8 @@ function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale:
     panel.append(element("p", {}, `${mapElement.dataset.parameters} · ${labels.join(", ")}`));
   } else {
     const details = element("details");
-    details.append(element("summary", {}, `${mapElement.dataset.parameters} (${labels.length})`),
-      element("p", {}, labels.join(", ")));
+    details.append(element("summary", {}, `${mapElement.dataset.parameters} (${labels.length}) · ${labels.slice(0, 2).join(", ")}…`),
+      element("p", {}, labels.slice(2).join(", ")));
     panel.append(details);
   }
   const list = element("ul");
