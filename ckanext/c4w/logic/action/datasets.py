@@ -282,6 +282,7 @@ def c4w_dataset_bundle_show(context, data_dict):
         raise tk.ObjectNotFound(tk._('Not found'))
     return {
         'name': blob.name,
+        'generation': blob.generation,
         'etag': blob.etag,
         'content_type': blob.content_type or 'application/json',
         'raw_size': blob.raw_size,

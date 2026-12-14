@@ -57,7 +57,7 @@ export default defineConfig({
     format: "es",
     rollupOptions: {
       output: {
-        entryFileNames: "c4w-dashboard-worker.js",
+        entryFileNames: chunk => chunk.name.includes("annual") ? "c4w-annual-[hash].js" : "c4w-dashboard-worker.js",
         chunkFileNames: "c4w-dashboard-worker-[name].js",
         assetFileNames: "c4w-dashboard-worker[extname]",
       },

@@ -101,6 +101,10 @@ def test_data_bundle_etag_and_all_portal_routes_check_visibility_first(env, monk
     with app.test_request_context(headers={'If-None-Match': '"etag"'}):
         response = views_datasets.dataset_bundle(row.slug, 'meta.json')
         assert response.status_code == 304 and response.headers['Cache-Control'] == 'private, no-cache'
+    with app.test_request_context('/?generation=1'):
+        assert views_datasets.dataset_bundle(row.slug, 'meta.json').status_code == 200
+    with app.test_request_context('/?generation=2', headers={'If-None-Match': '"etag"'}):
+        assert views_datasets.dataset_bundle(row.slug, 'meta.json').status_code == 409
     row.hidden = True; env.session.commit()
     def abort(code, message):
         raise tk.ObjectNotFound(str(code))

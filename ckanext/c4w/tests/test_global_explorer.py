@@ -63,6 +63,8 @@ def test_current_public_generations_and_feature_filters(monkeypatch):
         assert result['map_parameter_names'][cell[4][0]] == 'Water temperature · °C'
         assert result['total'] == 12
         assert result['lines'][0]['points'] == [[2020, 12, 4.0]]
+        assert result['lines'][0]['countries'] == ['CAN', 'Canada']
+        assert "'generation': 1" in result['lines'][0]['seriesUrl']
         assert len(result['results']) == 1 and 'Canada' in result['results'][0]['dashboard']
         assert not query(parameter='water-temperature', country='CA', **{'from': 2021})['results']
         assert query(q='temperatura del agua')['total'] == 13

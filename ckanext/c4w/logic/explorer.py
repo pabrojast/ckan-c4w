@@ -107,7 +107,13 @@ def catalogue(filters, lang):
                     series_grid.update(grid)
                 if parameter:
                     lines.append(dict(title=dsrow.title, key=meta['key'], unit=meta['unit'], grain=dsrow.grain,
-                                      reported=meta['reported'], points=[r[:3] for r in points]))
+                                      slug=dsrow.slug, reported=meta['reported'], points=[r[:3] for r in points],
+                                      countries=meta['countries'][country] if country else None,
+                                      sitesUrl=c4w_url('dataset_bundle', slug=dsrow.slug, name='sites.json',
+                                                       generation=dsrow.bundle_generation),
+                                      seriesUrl=c4w_url('dataset_bundle', slug=dsrow.slug,
+                                                        name='p/%d.json' % meta['series'],
+                                                        generation=dsrow.bundle_generation)))
             else:
                 count += meta['count']
                 years.update(meta['years'])
