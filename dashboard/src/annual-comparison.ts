@@ -98,7 +98,7 @@ export function mountAnnual(panel: HTMLElement, locale: string): (area: MapArea 
   const status = panel.querySelector<HTMLElement>("[data-annual-status]")!;
   const content = panel.querySelector<HTMLElement>("[data-annual-groups]")!;
   const groups = Array.from(content.querySelectorAll<HTMLElement>("[data-lines]"),
-    section => seriesGroup(section, locale, panel.dataset.reported!, panel.dataset.count!));
+    section => seriesGroup(section, locale, panel.dataset.annualReported!, panel.dataset.annualCount!));
   const lines = groups.flatMap(group => group.original);
   let area: MapArea | null = null;
   let key = "";
@@ -111,11 +111,11 @@ export function mountAnnual(panel: HTMLElement, locale: string): (area: MapArea 
     content.hidden = !display.length;
     metric.disabled = csv.disabled = !display.length;
     retry.hidden = true;
-    status.textContent = display.length ? "" : panel.dataset.empty!;
+    status.textContent = display.length ? "" : panel.dataset.annualEmpty!;
     for (const group of groups) group.render(current.filter(line => line.grain === group.original[0].grain), metric.value === "samples");
   }
   function error(): void {
-    status.textContent = panel.dataset.error!;
+    status.textContent = panel.dataset.annualError!;
     retry.hidden = false;
   }
   function update(next: MapArea | null, force = false): void {
@@ -134,7 +134,7 @@ export function mountAnnual(panel: HTMLElement, locale: string): (area: MapArea 
     display = [];
     metric.disabled = csv.disabled = true;
     content.hidden = retry.hidden = true;
-    status.textContent = panel.dataset.loading!;
+    status.textContent = panel.dataset.annualLoading!;
     try {
       if (!worker) {
         worker = new Worker(new URL("./data/annual-worker.ts", import.meta.url), {type: "module"});
