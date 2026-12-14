@@ -243,6 +243,9 @@ def _store_bundle(row, result):
         ))
     Session.flush()
 
+    from ckanext.c4w.data.explore import store_index
+    store_index(Session, row, generation, lambda name: json.loads(result.files[name]))
+
     summary = result.summary
     row.bundle_generation = generation
     row.record_count = summary.get('record_count')

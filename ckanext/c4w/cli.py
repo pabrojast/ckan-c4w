@@ -492,6 +492,14 @@ def content_admin(username, grant, actor, apply):
     click.echo('%s C4W content admin %s: %s' % ('Applied' if apply else 'Preview',
                                                'grant' if grant else 'revocation', user.name))
 
+@c4w.command('backfill-explorer')
+def backfill_explorer():
+    """Index existing bundle generations without reprocessing uploads."""
+    from ckanext.c4w.data.explore import backfill
+    for slug in backfill():
+        click.echo(slug)
+
+
 @c4w.command('backfill-dataset-coverage')
 def backfill_dataset_coverage():
     """Populate catalogue measurement and coordinate counts from existing dashboard bundles."""

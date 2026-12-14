@@ -1,5 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
+import "./explorer.css";
+import { applyExplorerLink, mountExplorer } from "./explorer";
 import type { Grain, Meta, ObservationSeries, Sites } from "./data/types";
 import { LoadError, createLoader } from "./data/load";
 import {
@@ -74,6 +76,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
 
   const grain = meta.dataset.grain;
   const store = createStore(meta);
+  if (root.closest(".c4w-page")?.querySelector(".c4w-pagehead--dashboard")) applyExplorerLink(meta, sites, store);
   const mode = comparisonMode(meta.countries.length, meta.dimensions);
 
   // La serie del parámetro activo. `null` mientras se está pidiendo el archivo,
@@ -312,3 +315,5 @@ if (document.readyState === "loading") {
 } else {
   autoMount();
 }
+
+for (const root of document.querySelectorAll<HTMLElement>("[data-c4w-explorer]")) mountExplorer(root);

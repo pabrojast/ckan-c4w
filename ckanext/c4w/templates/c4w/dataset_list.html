@@ -5,6 +5,11 @@
 {% block listing_count %}{{ ungettext('{n} dataset', '{n} datasets', listing.count).format(n=listing.count) }}{% endblock %}
 {% block listing_search_label %}{{ _('Search data') }}{% endblock %}
 
+{% block listing_admin_actions %}
+  <a class="c4w-btn" href="{{ h.c4w_url('dataset_explore') }}">{{ {'es':'Explorar los datos del mundo','fr':'Explorer les données mondiales'}.get(h.lang(), _('Explore global data')) }} →</a>
+  {{ super() }}
+{% endblock %}
+
 {% block listing_cards %}
   {% if listing.order == 'coverage' %}
     <p class="c4w-listing__count">{{ _('Ranked by measurements, number of sites and the proportion of sites with coordinates.') }}</p>

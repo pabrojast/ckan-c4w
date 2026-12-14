@@ -203,6 +203,11 @@ def dataset_list():
     return views_datasets.dataset_list()
 
 
+def dataset_explore():
+    from ckanext.c4w.logic import views_datasets
+    return views_datasets.dataset_explore()
+
+
 def dataset_detail(slug):
     from ckanext.c4w.logic import views_datasets
     return views_datasets.dataset_detail(slug)
@@ -446,6 +451,7 @@ def _register(bp):
                     methods=['GET', 'POST'])
     bp.add_url_rule('/data', 'dataset_list', dataset_list, methods=['GET'],
                     strict_slashes=False)
+    bp.add_url_rule('/data/explore', 'dataset_explore', dataset_explore, methods=['GET'], strict_slashes=False)
     bp.add_url_rule('/data/<slug>', 'dataset_detail', dataset_detail,
                     methods=['GET'], strict_slashes=False)
     bp.add_url_rule('/data/<slug>/dashboard', 'dataset_dashboard',
