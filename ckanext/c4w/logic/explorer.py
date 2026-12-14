@@ -22,6 +22,8 @@ def catalogue(filters, lang):
     public_series = session.query(index.dataset_id, index.series, index.parameter, index.summary).select_from(
         ds).join(db.c4w_explore_index, current).filter(*visible)
     params, countries, choices = {}, set(), {}
+    titles = {r.id: r.title for r in datasets}
+    parameter_sources = defaultdict(set)
     lang_index = ('en', 'es', 'fr').index(lang)
     grouped = defaultdict(list)
     for row in public_series:
@@ -30,8 +32,14 @@ def catalogue(filters, lang):
         meta['parameter'] = row.parameter
         name = meta['names'][lang_index]
         params[row.parameter] = name + (' · ' + meta['unit'] if meta['unit'] else '')
+        parameter_sources[row.parameter].add(titles[row.dataset_id])
         countries.update(meta['countries'])
         grouped[row.dataset_id].append(meta)
+    # Different source-specific series can have the very same label and unit.
+    # Keep the source visible in the picker instead of offering identical choices.
+    frequencies = Counter(params.values())
+    params = {key: name + ' — ' + ', '.join(sorted(parameter_sources[key]))
+              if frequencies[name] > 1 else name for key, name in params.items()}
     territories = Locale.parse(lang).territories
     country_options = {code: territories.get(code, code) for code in countries if code}
     files = defaultdict(list)

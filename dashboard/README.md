@@ -193,7 +193,8 @@ The catalogue links to `/citizens4water/data/explore`. Share a selection with
 the original samples contributing to each published site-period value. Map
 symbols combine those measurements in 2° cells. The neutral land outline
 is [Natural Earth 1:110m land, v5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_land.geojson),
-public domain, rounded to two decimals and served locally.
+with [populated places](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_populated_places_simple.geojson)
+for orientation at closer zoom. Both public-domain layers are rounded to two decimals and served locally.
 
 New bundle generations update the index atomically. After installing on an
 existing catalogue, run `ckan -c /app/production.ini c4w backfill-explorer`

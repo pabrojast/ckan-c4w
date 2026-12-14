@@ -37,3 +37,5 @@
 .c4w-explorer :focus-visible {outline:3px solid #086fba;outline-offset:2px}
 @media(max-width:950px){.ex-filters {grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.ex-filters {grid-template-columns:repeat(2,minmax(0,1fr))}.ex-filters label:first-child,.ex-filters label:nth-child(3){grid-column:1/-1}.ex-filters label:nth-child(2){grid-column:1/-1}.ex-header {flex-wrap:wrap}.ex-metrics div{padding:0 .45rem}.ex-metrics dt {font-size:.82rem}.ex-metrics dd {font-size:1.18rem}.ex-results article {grid-template-columns:1fr}.ex-actions{align-items:start;flex-direction:row;gap:1rem}.ex-table th,.ex-table td{padding:.25rem}}
+
+.ex-place {color:#3b5053;font:600 12px/1.2 system-ui,sans-serif;text-shadow:0 1px 2px white,0 -1px 2px white,1px 0 2px white,-1px 0 2px white;pointer-events:none}
