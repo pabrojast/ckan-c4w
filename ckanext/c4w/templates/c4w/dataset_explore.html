@@ -40,7 +40,7 @@
   <section class="ex-panel">
     <h2 id="observation-map" tabindex="-1">{{ label('Observation map') }}</h2>
     {% if ex.cells %}
-    <p>{{ label('Zoom or move the map to filter the dataset list. Select a circle for details. Larger circles show more measurements in a 2° grid cell.') }}</p>
+    <p>{{ label('Zoom or move the map to filter the datasets and the annual comparison. Select a circle for details. Larger circles show more measurements in a 2° grid cell.' if ex.lines else 'Zoom or move the map to filter the dataset list. Select a circle for details. Larger circles show more measurements in a 2° grid cell.') }}</p>
     <div class="ex-map" data-ex-map data-cells="{{ ex.cells|tojson|forceescape }}" data-land="{{ h.url_for_static('/c4w/maps/world-land-110m.json') }}" data-count="{{ label('Measurements') }}" data-sources="{{ label('Datasets in this area') }}" data-parameters="{{ label('Parameters') }}"
          data-close="{{ label('Close details') }}" data-center="{{ label('Center of 2° cell') }}" data-names="{{ ex.map_parameter_names|tojson|forceescape }}" data-error="{{ label('Map unavailable. The dataset list is below.') }}" aria-label="{{ label('Observation map') }}"></div>
     <div class="ex-map-results" data-map-bar hidden>
@@ -52,9 +52,9 @@
     {% if ex.missing_map %}<p class="ex-note">{{ label('Datasets without mapped measurements') }} · {{ ex.missing_map }}</p>{% endif %}
   </section>
   {% if ex.lines %}
-  <section class="ex-panel" data-annual data-loading="{{ label('Calculating the annual comparison for this area…') }}"
-           data-empty="{{ label('No annual observations in the visible area.') }}" data-error="{{ label('The annual comparison for this area could not be loaded.') }}"
-           data-reported="{{ label('Reported ranges or limits') }}" data-count="{{ label('Measurements') }}">
+  <section class="ex-panel" data-annual data-annual-loading="{{ label('Calculating the annual comparison for this area…') }}"
+           data-annual-empty="{{ label('No annual observations in the visible area.') }}" data-annual-error="{{ label('The annual comparison for this area could not be loaded.') }}"
+           data-annual-reported="{{ label('Reported ranges or limits') }}" data-annual-count="{{ label('Measurements') }}">
     <h2 id="annual-comparison" tabindex="-1" data-area-title="{{ label('Annual comparison in the visible area') }}">{{ label('Annual comparison') }}</h2>
     <p>{{ label('Annual medians of published site-period values. Each value has equal weight. Lines are grouped by the time resolution of the source.') }}</p>
     <div class="ex-annual-tools" hidden>
