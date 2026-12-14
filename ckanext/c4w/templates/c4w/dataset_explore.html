@@ -1,0 +1,75 @@
+{% extends "c4w/base.html" %}
+{% block subtitle %}{{ label('Global data explorer') }}{% endblock %}
+{% block styles %}{{ super() }}
+<link rel="stylesheet" href="{{ h.c4w_dashboard_asset('c4w-dashboard.css') }}">
+{% endblock %}
+{% block scripts %}{{ super() }}
+<script type="module" src="{{ h.c4w_dashboard_asset('c4w-dashboard.js') }}"></script>
+{% endblock %}
+{% block c4w_content %}
+<div class="c4w-page c4w-page--wide c4w-explorer" id="c4w-main" data-c4w-explorer data-lang="{{ lang }}">
+  {% snippet 'c4w/snippets/detail_breadcrumb.html', back_endpoint='dataset_list', back_label=_('Data'), title=label('Global data explorer') %}
+  <header class="ex-header">
+    <div><h1>{{ label('Global data explorer') }}</h1><p>{{ label('Explore water observations by country, parameter and year.') }}</p></div>
+    <button type="button" hidden data-share data-copied="{{ label('Link copied') }}">{{ label('Share view') }}</button>
+  </header>
+  <form class="ex-filters" method="get" action="{{ h.c4w_url('dataset_explore') }}">
+    <label>{{ label('Search') }}<input type="search" name="q" placeholder="{{ label('Dataset, source or parameter') }}" value="{{ filters.q }}"></label>
+    {% for key, title, placeholder, options in [('country','Country','All countries',ex.countries),('parameter','Parameter','All parameters',ex.parameters)] %}
+    <label>{{ label(title) }}<select name="{{ key }}"><option value="">{{ label(placeholder) }}</option>
+      {% for value, text in options %}<option value="{{ value }}"{% if filters[key] == value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select></label>{% endfor %}
+    {% for key, title in [('from','From year'),('to','To year')] %}
+    <label>{{ label(title) }}<input type="number" name="{{ key }}" min="1" max="9999" placeholder="—" value="{{ filters[key] }}"></label>{% endfor %}
+    <button type="submit" class="c4w-btn">{{ label('Apply filters') }}</button>
+  </form>
+  {% if chips %}<div class="ex-chips">{% for key, value, url in chips %}
+    <a rel="nofollow" href="{{ url }}" aria-label="{{ label('Remove') }} {{ label({'q':'Search','country':'Country','parameter':'Parameter','from':'From year','to':'To year'}[key]) }} {{ value }}">{{ label({'q':'Search','country':'Country','parameter':'Parameter','from':'From year','to':'To year'}[key]) }} · {{ value }} ×</a>
+    {% endfor %}<a href="{{ h.c4w_url('dataset_explore') }}">{{ label('Clear filters') }}</a></div>{% endif %}
+  {% if invalid %}<p role="alert">{{ label('Enter years from 1 to 9999, with the start before or equal to the end.') }}</p>{% endif %}
+  <dl class="ex-metrics">
+    <div><dt>{{ label('Datasets') }}</dt><dd>{{ ex.results|length }}</dd></div>
+    <div><dt>{{ label('Measurements') }}</dt><dd>{{ h.c4w_number(ex.total) }}</dd></div>
+    <div><dt>{{ label('Observation period') }}</dt><dd>{% if ex.years %}{{ ex.years[0] }}{% if ex.years[-1] != ex.years[0] %}–{{ ex.years[-1] }}{% endif %}{% else %}—{% endif %}</dd></div>
+  </dl>
+  {% if ex.results %}
+  <section class="ex-panel">
+    <h2>{{ label('Observation map') }}</h2>
+    {% if ex.cells %}
+    <p>{{ label('Circles show measurements in 2° grid cells. Larger circles indicate more measurements.') }}</p>
+    <div class="ex-map" data-ex-map data-cells="{{ ex.cells|tojson|forceescape }}" data-land="{{ h.url_for_static('/c4w/maps/world-land-110m.json') }}" data-count="{{ label('Measurements') }}" data-error="{{ label('Map unavailable. The dataset list is below.') }}" aria-label="{{ label('Observation map') }}"></div>
+    {% else %}<p>{{ label('No mapped measurements for this selection.') }}</p>{% endif %}
+    {% if ex.missing_map %}<p class="ex-note">{{ label('Datasets without mapped measurements') }} · {{ ex.missing_map }}</p>{% endif %}
+  </section>
+  {% if ex.lines %}
+  <section class="ex-panel"><h2>{{ label('Annual comparison') }}</h2>
+    <p>{{ label('Annual medians of published site-period values. Each value has equal weight. Lines are grouped by the time resolution of the source.') }}</p>
+    {% for grain, lines in ex.lines|groupby('grain') %}
+    <section class="ex-series" data-lines="{{ lines|tojson|forceescape }}">
+      <h3>{{ label({'day':'Daily','month':'Monthly','year':'Yearly'}.get(grain, grain)) }} · {{ ex.parameter_name }}</h3>
+      <div class="ex-chart" hidden><canvas aria-label="{{ label('Annual comparison') }}" role="img"></canvas></div>
+      <details><summary>{{ label('View annual values') }}</summary>
+        <div class="ex-table"><table><thead><tr>{% for title in ['Source','Year','Measurements','Annual median'] %}<th scope="col">{{ label(title) }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for line in lines %}{% for year, samples, median in line.points %}<tr><td>{{ line.title }}</td><td>{{ year }}</td><td>{{ h.c4w_number(samples) }}</td><td>{% if median is not none %}{{ '%.5g'|format(median) }} {{ line.unit }}{% else %}{{ label('Reported ranges or limits') }}{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody></table></div>
+      </details>
+    </section>{% endfor %}
+  </section>
+  {% else %}<p class="ex-note">{{ label('Select a parameter to compare annual observations.') }}</p>{% endif %}
+  {% endif %}
+  <section class="ex-results"><h2>{{ label('Dataset results') }} <span>({{ ex.results|length }})</span></h2>
+    {% for row in ex.results %}<article>
+      <div><h3><a href="{{ row.detail }}">{{ row.title }}</a></h3>{% if row.source %}<p>{{ row.source }}</p>{% endif %}
+      {% if row.labels %}
+      <p>{{ label('Measurements') }} <strong>{{ h.c4w_number(row.count) }}</strong> · {{ row.years[0] }}{% if row.years[0] != row.years[-1] %}–{{ row.years[-1] }}{% endif %}
+      {% if not row.mapped %} · {{ label('No public coordinates in this selection') }}{% endif %}</p>
+      <details><summary>{{ label('Parameters') }} ({{ row.labels|length }}) · {{ row.labels[:2]|join(', ') }}{% if row.labels|length > 2 %}…{% endif %}</summary>
+        <p>{{ row.labels|join(' · ') }}</p><p>{{ label('Years with data') }} · {{ row.years|join(', ') }}</p>
+        {% if row.declared %}<p>{{ label('Declared coverage') }} · {{ row.declared|join(', ') }}</p>{% endif %}
+      </details>{% else %}<p>{{ label('This dataset has no indexed measurements yet.') }}</p>
+      {% if row.declared %}<p>{{ label('Declared coverage') }} · {{ row.declared|join(', ') }}</p>{% endif %}{% endif %}</div>
+      <div class="ex-actions">{% if row.dashboard %}<a href="{{ row.dashboard }}">{{ label('Open dashboard') }} →</a>{% endif %}
+      {% if row.download %}<a href="{{ row.download }}" rel="nofollow">{{ label('Download data' if row.files == 1 else 'View files') }}</a>{% endif %}</div>
+    </article>{% else %}<h3>{{ label('No datasets match these filters.') }}</h3><p>{{ label('Remove a filter or widen the year range.') }}</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -548,6 +548,19 @@ c4w_dashboard_bundle_table = Table(
                      name='uq_c4w_dashboard_bundle'),
 )
 
+# One compact coverage index per parameter of a completed dataset generation.
+# Distinct metadata and compressed year/country slices keep catalogue reads small.
+c4w_explore_index = Table(
+    'c4w_explore_index', metadata,
+    Column('dataset_id', types.UnicodeText, sa.ForeignKey('c4w_dataset.id', ondelete='CASCADE'), primary_key=True),
+    Column('generation', types.Integer, primary_key=True),
+    Column('series', types.Integer, primary_key=True),
+    Column('parameter', types.UnicodeText, nullable=False),
+    Column('summary', types.UnicodeText, nullable=False),
+    Column('slices', types.LargeBinary, nullable=False),
+)
+
+
 # The portal-side profile of a CKAN user who registered through the C4W
 # forms. The CKAN ``user`` row holds the credentials; this holds what the
 # registration form asked beyond them, the e-mail verification state and,
@@ -728,6 +741,7 @@ _ALL_TABLES = [
     c4w_dataset_project_link,
     c4w_dataset_file_table,
     c4w_dashboard_bundle_table,
+    c4w_explore_index,
     c4w_user_profile_table,
 ]
 
@@ -995,8 +1009,9 @@ def unique_slug(model_cls, base, exclude_id=None):
     if not (base and _IS_SLUG_RE.match(u'%s' % base)):
         base = slugify(base)
     base = base or u'item'
-    candidate = base
-    suffix = 1
+    # The global explorer owns this static path beside the public dataset slugs.
+    suffix = 2 if model_cls is C4wDataset and base == 'explore' else 1
+    candidate = base if suffix == 1 else base + '-2'
     while True:
         query = Session.query(model_cls.id).filter(model_cls.slug == candidate)
         if exclude_id:

@@ -185,3 +185,17 @@ style; other `ckanext.c4w.basemap_style` URLs remain supported. Rebuild the
 dashboard after changing the style. Each dashboard map gets an independent copy.
 The unused `ne2_shaded` raster source is omitted so MapLibre can finish loading
 the basemap; all visible layers match the Ofform style.
+
+## Global explorer
+
+The catalogue links to `/citizens4water/data/explore`. Share a selection with
+`country`, `parameter`, `from`, `to` and `q` query arguments. The index counts
+the original samples contributing to each published site-period value. Map
+symbols combine those measurements in 2° cells. The neutral land outline
+is [Natural Earth 1:110m land, v5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_land.geojson),
+public domain, rounded to two decimals and served locally.
+
+New bundle generations update the index atomically. After installing on an
+existing catalogue, run `ckan -c /app/production.ini c4w backfill-explorer`
+using the instance's CKAN configuration path. The command resumes by dataset
+and reads existing bundles. It does not fetch or reprocess source files.

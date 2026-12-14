@@ -133,7 +133,7 @@
     <a class="c4w-btn c4w-btn--block" href="{{ h.c4w_url('dataset_dashboard', slug=dataset.slug) }}">{{ ui.icon('chart') }} {{ _('Open the dashboard') }}</a>
   {% endif %}
   {% for file in dataset.data_files %}
-    <a class="c4w-btn c4w-btn--quiet c4w-btn--block" href="{{ h.c4w_url('dataset_download', slug=dataset.slug, file_id=file.id) }}"
+    <a {% if loop.first %}id="data-files"{% endif %} class="c4w-btn c4w-btn--quiet c4w-btn--block" href="{{ h.c4w_url('dataset_download', slug=dataset.slug, file_id=file.id) }}"
        rel="nofollow">{{ ui.icon('download', 'c4w-icon--sm') }} {{ _('Download') }} <small>({{ h.c4w_bytes(file.size_bytes) }})</small></a>
   {% endfor %}
   {% if dataset.can_edit %}
