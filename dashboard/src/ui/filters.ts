@@ -3,6 +3,7 @@ import { inputToPeriod, periodToInput } from "../data/periods";
 import type { I18n } from "../i18n";
 import type { Store } from "../state";
 import { formatCount } from "../util/format";
+import { searchSelect } from "./search-select";
 import { el, role } from "./dom";
 
 const INPUT_TYPE = { year: "number", month: "month", day: "date" } as const;
@@ -57,21 +58,21 @@ export function bindFilters(root: HTMLElement, meta: Meta, sites: Sites, store: 
   }
 
   // ---- dimensiones categóricas: un select por cada una ---------------------
-  const dimSelects = new Map<string, HTMLSelectElement>();
+  const paramPicker = searchSelect(paramSelect, i18n);
+  const countryPicker = hasCountries ? searchSelect(countrySelect, i18n) : null;
+  const dimPickers = new Map<string, typeof paramPicker>();
   dimsHost.textContent = "";
   for (const dim of meta.dimensions) {
     if (!sites.dims[dim.key]) continue;
-    const id = `${root.id || "c4w-dash"}-dim-${dim.key}`;
-    const label = el("label", { class: "c4w-dash__field" });
-    label.append(el("span", {}, dim.label));
-    const select = el("select", { id, "data-dimension": dim.key });
+    const field = el("div", { class: "c4w-dash__field" });
+    const select = el("select", { "data-dimension": dim.key });
     select.append(el("option", { value: "" }, t("filter.all")));
     for (const v of dim.values) {
       select.append(el("option", { value: String(v.id) }, `${v.label} (${formatCount(v.count, locale)})`));
     }
-    label.append(select);
-    dimsHost.append(label);
-    dimSelects.set(dim.key, select);
+    field.append(el("label", {}, dim.label), select);
+    dimsHost.append(field);
+    dimPickers.set(dim.key, searchSelect(select, i18n));
     select.addEventListener("change", () => {
       const dims = { ...store.get().dims, [dim.key]: select.value === "" ? null : Number(select.value) };
       store.set({ dims, selectedSite: null, bounds: null });
@@ -110,11 +111,13 @@ export function bindFilters(root: HTMLElement, meta: Meta, sites: Sites, store: 
   return function sync(): void {
     const state = store.get();
     const param = meta.parameters[state.param];
-    paramSelect.value = String(state.param);
-    if (hasCountries) countrySelect.value = state.country ?? "";
-    for (const [key, select] of dimSelects) {
+    if (paramPicker.getValue() !== String(state.param)) paramPicker.setValue(String(state.param), true);
+    const country = state.country ?? "";
+    if (countryPicker && countryPicker.getValue() !== country) countryPicker.setValue(country, true);
+    for (const [key, picker] of dimPickers) {
       const v = state.dims[key];
-      select.value = v == null ? "" : String(v);
+      const value = v == null ? "" : String(v);
+      if (picker.getValue() !== value) picker.setValue(value, true);
     }
     // Los límites siguen al parámetro: cada uno cubre un periodo distinto y
     // dejar el rango global permitiría pedir periodos sin ningún dato.

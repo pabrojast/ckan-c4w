@@ -8,10 +8,18 @@ LABELS = {
     'To year': ('Hasta el año', 'Année de fin'), 'All countries': ('Todos los países', 'Tous les pays'),
     'All parameters': ('Todos los parámetros', 'Tous les paramètres'), 'Search': ('Buscar', 'Rechercher'),
     'Dataset, source or parameter': ('Dataset, fuente o parámetro', 'Jeu de données, source ou paramètre'),
-    'Apply filters': ('Aplicar filtros', 'Appliquer les filtres'), 'Clear filters': ('Limpiar filtros', 'Effacer les filtres'),
+    'Show datasets': ('Ver datasets', 'Afficher les jeux de données'),
+    'View dataset list': ('Ver lista de datasets', 'Voir la liste des jeux de données'),
+    'Edit filters': ('Editar filtros', 'Modifier les filtres'),
+    'Center of 2° cell': ('Centro de celda de 2°', 'Centre de la maille de 2°'),
+    'Datasets in this area': ('Datasets en esta zona', 'Jeux de données dans cette zone'),
+    'Parameter cleared because it is unavailable in this country.':
+        ('Se quitó el parámetro porque no está disponible en este país.', 'Le paramètre a été retiré car il est indisponible dans ce pays.'),
+    'Clear filters': ('Limpiar filtros', 'Effacer les filtres'),
     'Observation map': ('Mapa de observaciones', 'Carte des observations'),
-    'Circles show measurements in 2° grid cells. Larger circles indicate more measurements.':
-        ('Los círculos agrupan mediciones en celdas de 2°. El tamaño indica cuántas hay.', 'Les cercles regroupent les mesures dans des mailles de 2°. Leur taille indique le nombre de mesures.'),
+    'Select a circle to see its datasets. Each circle covers a 2° grid cell. Larger circles have more measurements.':
+        ('Selecciona un círculo para ver sus datasets. Cada círculo cubre una celda de 2°. Los más grandes tienen más mediciones.',
+         'Sélectionnez un cercle pour voir ses jeux de données. Chaque cercle couvre une maille de 2°. Les grands cercles contiennent plus de mesures.'),
     'Datasets without mapped measurements': ('Datasets sin mediciones en el mapa', 'Jeux de données sans mesures cartographiées'),
     'Dataset results': ('Datasets encontrados', 'Résultats par jeu de données'),
     'No datasets match these filters.': ('Ningún dataset coincide con estos filtros.', 'Aucun jeu de données ne correspond à ces filtres.'),

@@ -24,6 +24,7 @@ def catalogue(filters, lang):
     params, countries, choices = {}, set(), {}
     titles = {r.id: r.title for r in datasets}
     parameter_sources = defaultdict(set)
+    parameter_countries = defaultdict(set)
     lang_index = ('en', 'es', 'fr').index(lang)
     grouped = defaultdict(list)
     for row in public_series:
@@ -34,6 +35,7 @@ def catalogue(filters, lang):
         params[row.parameter] = name + (' · ' + meta['unit'] if meta['unit'] else '')
         parameter_sources[row.parameter].add(titles[row.dataset_id])
         countries.update(meta['countries'])
+        parameter_countries[row.parameter].update(meta['countries'])
         grouped[row.dataset_id].append(meta)
     # Different source-specific series can have the very same label and unit.
     # Keep the source visible in the picker instead of offering identical choices.
@@ -84,6 +86,9 @@ def catalogue(filters, lang):
             slices[ident, number] = json.loads(gzip.decompress(body)).get(country or '*', [])
 
     results, lines, map_grid = [], [], Counter()
+    cell_sources = defaultdict(list)
+    cell_parameters = defaultdict(set)
+    parameter_numbers = {key: i for i, key in enumerate(params)}
     all_years, total, missing_map = set(), 0, 0
     for dsrow in datasets:
         years, local_grid, local_names, count, first = set(), Counter(), [], 0, None
@@ -95,17 +100,21 @@ def catalogue(filters, lang):
                 points = [r for r in slices.get(key, ()) if (not lo or r[0] >= lo) and (not hi or r[0] <= hi)]
                 if not points:
                     continue
+                series_grid = Counter()
                 for year, samples, median, grid in points:
                     years.add(year)
                     count += samples
-                    local_grid.update(grid)
+                    series_grid.update(grid)
                 if parameter:
                     lines.append(dict(title=dsrow.title, key=meta['key'], unit=meta['unit'], grain=dsrow.grain,
                                       reported=meta['reported'], points=[r[:3] for r in points]))
             else:
                 count += meta['count']
                 years.update(meta['years'])
-                local_grid.update(meta['grid'])
+                series_grid = meta['grid']
+            local_grid.update(series_grid)
+            for cell in series_grid:
+                cell_parameters[cell].add(parameter_numbers[meta['parameter']])
             first = first or meta
             local_names.append(meta['label'] + (' · ' + meta['originalUnit'] if meta['originalUnit'] else ''))
         if not first and (sliced or query and query not in fold(' '.join(filter(None, (dsrow.title, dsrow.author, dsrow.publisher))))):
@@ -125,19 +134,23 @@ def catalogue(filters, lang):
         downloads = files[dsrow.id]
         download = (c4w_url('dataset_download', slug=dsrow.slug, file_id=downloads[0]) if len(downloads) == 1
                     else details + '#data-files' if downloads else '')
-        results.append(dict(title=dsrow.title, source=dsrow.publisher or dsrow.author, detail=details,
+        results.append(dict(slug=dsrow.slug, title=dsrow.title, source=dsrow.publisher or dsrow.author, detail=details,
                             dashboard=c4w_url('dataset_dashboard', slug=dsrow.slug, **deep)
                             if first and dsrow.processing_status == 'ready' else '',
                             download=download, files=len(downloads), count=count, years=sorted(years),
                             declared=sorted(declared[dsrow.id]), labels=sorted(local_names), mapped=bool(local_grid)))
         total += count
         missing_map += int(not local_grid)
+        for cell, samples in local_grid.items():
+            cell_sources[cell].append([dsrow.slug, samples])
         map_grid.update(local_grid)
         all_years.update(years)
     results.sort(key=lambda r: (-r['count'], r['title']))
     lines.sort(key=lambda l: (l['grain'] or '', l['title'], l['key']))
-    cells = [[(int(k) % 180) * 2 - 179, (int(k) // 180) * 2 - 89, n] for k, n in map_grid.items()]
-    return dict(results=results, parameters=sorted(params.items(), key=lambda p: (p[1].casefold(), p[0])),
+    cells = [[(int(k) % 180) * 2 - 179, (int(k) // 180) * 2 - 89, n, sorted(cell_sources[k], key=lambda item: -item[1]),
+              sorted(cell_parameters[k])] for k, n in map_grid.items()]
+    return dict(map_parameter_names=list(params.values()), parameter_countries={key: sorted(codes) for key, codes in parameter_countries.items()},
+                results=results, parameters=sorted(params.items(), key=lambda p: (p[1].casefold(), p[0])),
                 countries=sorted(country_options.items(), key=lambda c: c[1].casefold()), total=total,
                 country_name=country_options.get(country, country), parameter_name=params.get(parameter, parameter),
                 years=sorted(all_years), missing_map=missing_map, cells=cells, lines=lines)

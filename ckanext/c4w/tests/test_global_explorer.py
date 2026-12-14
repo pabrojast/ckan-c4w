@@ -56,6 +56,11 @@ def test_current_public_generations_and_feature_filters(monkeypatch):
         assert db.unique_slug(db.C4wDataset, 'Explore') == 'explore-2'
         assert len(query()['results']) == 2
         result = query(parameter='water-temperature', country='CA', **{'from': 2020, 'to': 2021})
+        cell, = result['cells']
+        assert cell[:4] == [-79, 45, 2, [['public', 2]]]
+        assert result['parameter_countries']['water-temperature'] == ['CA', 'GB']
+        assert result['parameter_countries']['public/limit'] == ['GB']
+        assert result['map_parameter_names'][cell[4][0]] == 'Water temperature · °C'
         assert result['total'] == 12
         assert result['lines'][0]['points'] == [[2020, 12, 4.0]]
         assert len(result['results']) == 1 and 'Canada' in result['results'][0]['dashboard']
@@ -72,6 +77,10 @@ def test_current_public_generations_and_feature_filters(monkeypatch):
         db.Session.add(second)
         db.Session.flush()
         store_index(db.Session, second, 1, files().__getitem__)
+        combined = query(country='CA', parameter='water-temperature')
+        assert combined['cells'][0][2] == 4
+        assert sorted(combined['cells'][0][3]) == [['other', 2], ['public', 2]]
+        assert len(combined['cells'][0][4]) == 1
         options = dict(query()['parameters'])
         assert options['public/limit'].endswith(' — Public')
         assert options['other/limit'].endswith(' — Other study')
