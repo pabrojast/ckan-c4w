@@ -16,6 +16,8 @@ export const es: Record<MessageKey, string> = {
   "mast.count": "Total del conjunto · {sites} sitios · {records} registros",
   "mast.source": "Fuente",
 
+  "filter.typeToSearch": "Escribe para buscar…",
+  "filter.noOptions": "Sin coincidencias",
   "filter.aria": "Filtros",
   "filter.parameter": "Parámetro",
   "filter.country": "País",

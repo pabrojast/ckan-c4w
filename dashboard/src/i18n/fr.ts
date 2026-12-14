@@ -16,6 +16,8 @@ export const fr: Record<MessageKey, string> = {
   "mast.count": "Total du jeu de données · {sites} sites · {records} enregistrements",
   "mast.source": "Source",
 
+  "filter.typeToSearch": "Saisissez du texte pour rechercher…",
+  "filter.noOptions": "Aucun résultat",
   "filter.aria": "Filtres",
   "filter.parameter": "Paramètre",
   "filter.country": "Pays",

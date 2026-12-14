@@ -1,4 +1,7 @@
 import { AttributionControl, Map as WorldMap, Marker, NavigationControl, Popup } from "maplibre-gl";
+import { createI18n } from "./i18n";
+import { el as element } from "./ui/dom";
+import { searchSelect } from "./ui/search-select";
 import places from "./map/places-110m.json";
 import { Chart } from "./charts/register";
 import type { Meta, Sites } from "./data/types";
@@ -25,11 +28,43 @@ export function applyExplorerLink(meta: Meta, sites: Sites, store: Store): void 
   if (from <= to) store.set({periodFrom: from, periodTo: to});
 }
 
-type Cell = [number, number, number];
+type Cell = [lon: number, lat: number, measurements: number, sources: [string, number][], parameters: number[]];
+
+function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale: string): HTMLElement {
+  const [lon, lat, count, sources, parameters] = cell;
+  const panel = element("div", {class: "ex-cell"});
+  const number = new Intl.NumberFormat(locale);
+  panel.append(element("strong", {class: "ex-cell-total"}, `${mapElement.dataset.count} · ${number.format(count)}`),
+    element("p", {}, `${mapElement.dataset.center} · ${number.format(lat)}°, ${number.format(lon)}°`));
+  const labels = parameters.map(i => names[i]).sort((a, b) => a.localeCompare(b, locale));
+  if (labels.length <= 2) {
+    panel.append(element("p", {}, `${mapElement.dataset.parameters} · ${labels.join(", ")}`));
+  } else {
+    const details = element("details");
+    details.append(element("summary", {}, `${mapElement.dataset.parameters} (${labels.length})`),
+      element("p", {}, labels.join(", ")));
+    panel.append(details);
+  }
+  const list = element("ul");
+  panel.append(element("strong", {}, `${mapElement.dataset.sources} (${sources.length})`), list);
+  for (const [slug, samples] of sources) {
+    const article = document.getElementById("dataset-" + slug);
+    if (!article) continue;
+    const item = element("li");
+    const title = article.querySelector("h3")!.textContent!.trim();
+    const link = element("a", {href: "#" + article.id}, title);
+    item.append(link, element("span", {}, `${mapElement.dataset.count} · ${number.format(samples)}`));
+    const dashboard = article.querySelector<HTMLAnchorElement>("[data-dashboard]");
+    if (dashboard) item.append(element("a", {href: dashboard.href}, dashboard.textContent!.trim()));
+    list.append(item);
+  }
+  return panel;
+}
 function observationMap(el: HTMLElement, locale: string): void {
   const cells: Cell[] = JSON.parse(el.dataset.cells!);
-  const features = cells.map(([lon, lat, n]) => ({
-    type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [lon, lat] }, properties: { n },
+  const names: string[] = JSON.parse(el.dataset.names || "[]");
+  const features = cells.map(([lon, lat, n], cell) => ({
+    type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [lon, lat] }, properties: { n, cell },
   })).sort((a, b) => b.properties.n - a.properties.n);
   const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
   const west = Math.min(...xs), east = Math.max(...xs), south = Math.min(...ys), north = Math.max(...ys);
@@ -77,10 +112,9 @@ function observationMap(el: HTMLElement, locale: string): void {
   map.on("click", "observations", event => {
     const feature = event.features?.[0];
     if (!feature || feature.geometry.type !== "Point") return;
-    const [lon, lat] = feature.geometry.coordinates;
-    new Popup().setLngLat([lon, lat]).setText(
-      el.dataset.count + " · " + Number(feature.properties.n).toLocaleString(locale) + " (" + lat + "°, " + lon + "°)",
-    ).addTo(map);
+    const cell = cells[feature.properties.cell];
+    new Popup({maxWidth: "min(22rem, 90%)", className: "ex-cell-popup"})
+      .setLngLat([cell[0], cell[1]]).setDOMContent(cellPopup(el, cell, names, locale)).addTo(map);
   });
   map.on("mouseenter", "observations", () => {map.getCanvas().style.cursor = "pointer";});
   map.on("mouseleave", "observations", () => {map.getCanvas().style.cursor = "";});
@@ -126,6 +160,31 @@ function comparison(el: HTMLElement): void {
 }
 
 export function mountExplorer(root: HTMLElement): void {
+  const i18n = createI18n(root.dataset.lang);
+  const country = root.querySelector<HTMLSelectElement>("select[name=country]")!;
+  const parameter = root.querySelector<HTMLSelectElement>("select[name=parameter]")!;
+  const options = Array.from(parameter.options, option => ({
+    option, countries: JSON.parse(option.dataset.countries || "[]") as string[],
+  }));
+  searchSelect(country, i18n);
+  const picker = searchSelect(parameter, i18n);
+  const notice = root.querySelector<HTMLElement>("[data-reset-notice]")!;
+  function updateParameters(): void {
+    const selected = parameter.value;
+    picker.clear(true);
+    picker.clearOptions();
+    for (const {option, countries} of options) {
+      const available = !option.value || !country.value || countries.includes(country.value);
+      option.disabled = option.hidden = !available;
+      if (available) picker.addOption({value: option.value, text: option.text, $option: option});
+    }
+    const keep = Object.hasOwn(picker.options, selected);
+    picker.setValue(keep ? selected : "", true);
+    notice.textContent = selected && !keep ? notice.dataset.resetNotice! : "";
+  }
+  country.addEventListener("change", updateParameters);
+  parameter.addEventListener("change", () => { notice.textContent = ""; });
+  updateParameters();
   const map = root.querySelector<HTMLElement>("[data-ex-map]");
   if (map) {
     try { observationMap(map, root.dataset.lang || "en"); }

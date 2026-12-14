@@ -14,6 +14,8 @@ export const en = {
   "mast.count": "Dataset total · {sites} sites · {records} records",
   "mast.source": "Source",
 
+  "filter.typeToSearch": "Type to search…",
+  "filter.noOptions": "No matching options",
   "filter.aria": "Filters",
   "filter.parameter": "Parameter",
   "filter.country": "Country",
