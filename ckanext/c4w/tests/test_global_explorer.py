@@ -58,7 +58,9 @@ def test_current_public_generations_and_feature_filters(monkeypatch):
         assert [(r['slug'], r['name_rank']) for r in query(sort='name')['results']] == [('metadata', 0), ('public', 1)]
         result = query(parameter='water-temperature', country='CA', **{'from': 2020, 'to': 2021})
         cell, = result['cells']
-        assert cell[:4] == [-79, 45, 2, [['public', 2]]]
+        assert cell[:4] == [-79, 45, 2, [['public', 2, 'temp']]]
+        assert query(country='GB')['cells'][0][3] == [['public', 4, 'limit']]
+        assert query(country='GB', **{'from': 2021})['cells'][0][3] == [['public', 1, 'temp']]
         assert result['parameter_countries']['water-temperature'] == ['CA', 'GB']
         assert result['parameter_countries']['public/limit'] == ['GB']
         assert result['map_parameter_names'][cell[4][0]] == 'Water temperature · °C'
@@ -82,7 +84,7 @@ def test_current_public_generations_and_feature_filters(monkeypatch):
         store_index(db.Session, second, 1, files().__getitem__)
         combined = query(country='CA', parameter='water-temperature')
         assert combined['cells'][0][2] == 4
-        assert sorted(combined['cells'][0][3]) == [['other', 2], ['public', 2]]
+        assert sorted(combined['cells'][0][3]) == [['other', 2, 'temp'], ['public', 2, 'temp']]
         assert len(combined['cells'][0][4]) == 1
         options = dict(query()['parameters'])
         assert options['public/limit'].endswith(' — Public')

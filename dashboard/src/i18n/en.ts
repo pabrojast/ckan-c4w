@@ -25,6 +25,8 @@ export const en = {
   "filter.all": "All",
   "filter.site": "Site",
   "filter.allSites": "All sites",
+  "filter.explorerArea": "Area selected in the explorer",
+  "filter.clearArea": "Clear area filter",
   "filter.findSite": "Search by name or ID",
   "filter.siteRange": "{first}–{last} of {total}",
   "filter.noSites": "No matching sites",

@@ -62,6 +62,7 @@ export function filterRecords(
     const period = series.period[i];
     if (period < periodFrom || period > periodTo) continue;
     const s = series.site[i];
+    if (state.explorerSites && !state.explorerSites.has(s)) continue;
     if (selectedSite != null && s !== selectedSite) continue;
     if (country != null && sites.country[s] !== country) continue;
     if (dimFilters.length) {
