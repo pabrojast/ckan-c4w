@@ -167,7 +167,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     map?.fitTo(valuesBySite(series, hits));
   } : undefined);
   const comparison = createComparison(role<HTMLCanvasElement>(root, "chart-comparison"), sites, i18n, (m, id) => {
-    if (m.kind === "country") store.set({ country: id, selectedSite: null, bounds: null });
+    if (m.kind === "country") store.set({ country: id, selectedSite: null, bounds: null, explorerSites: null });
     else if (m.kind === "dimension") {
       store.set({ dims: { ...store.get().dims, [m.dimension.key]: Number(id) }, selectedSite: null, bounds: null });
     }
@@ -175,6 +175,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
 
   let prevParam = -1;
   let prevCountry: string | null = null;
+  let prevArea: ReadonlySet<number> | null = null;
   let prevDims = "";
   let prevSite: number | null = null;
   let prevFrom = -1;
@@ -207,7 +208,8 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     // Reencuadrar sólo cuando cambia lo que define la extensión geográfica.
     // `prevParam` arranca en -1, así que el primer render siempre reencuadra.
     const dimsKey = JSON.stringify(state.dims);
-    const scopeChanged = state.param !== prevParam || state.country !== prevCountry || dimsKey !== prevDims;
+    const scopeChanged = state.param !== prevParam || state.country !== prevCountry
+      || state.explorerSites !== prevArea || dimsKey !== prevDims;
     const refreshSites = scopeChanged || state.periodFrom !== prevFrom || state.periodTo !== prevTo;
     const refit = scopeChanged || state.selectedSite !== prevSite;
     prevSite = state.selectedSite;
@@ -215,6 +217,7 @@ export async function mount(root: HTMLElement, override?: Partial<DashboardConfi
     prevTo = state.periodTo;
     prevParam = state.param;
     prevCountry = state.country;
+    prevArea = state.explorerSites;
     prevDims = dimsKey;
 
     const mapRecords = filterRecords(series, sites, state, false);

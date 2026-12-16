@@ -20,6 +20,26 @@ export function bindFilters(root: HTMLElement, meta: Meta, sites: Sites, store: 
   const dimsHost = role(root, "dimensions");
   const fromInput = role<HTMLInputElement>(root, "period-from");
   const toInput = role<HTMLInputElement>(root, "period-to");
+  if (store.get().explorerSites) {
+    const chip = el("div", {class: "c4w-dash__chip", "data-role": "explorer-area"}, t("filter.explorerArea"));
+    const clear = el("button", {type: "button", "aria-label": t("filter.clearArea"), title: t("filter.clearArea")}, "×");
+    chip.append(clear);
+    dimsHost.before(chip);
+    clear.addEventListener("click", () => {
+      store.set({explorerSites: null, selectedSite: null, bounds: null});
+      paramPicker.focus();
+    });
+    const unsubscribe = store.subscribe(() => {
+      if (store.get().explorerSites) return;
+      unsubscribe();
+      chip.remove();
+      const url = new URL(location.href);
+      if (url.hash.startsWith("#cells=")) {
+        url.hash = "";
+        history.replaceState(history.state, "", url);
+      }
+    });
+  }
 
   // ---- parámetro: agrupado por familia cuando el dataset la declara -------
   const hasFamilies = meta.parameters.some((p) => p.family);
@@ -93,7 +113,7 @@ export function bindFilters(root: HTMLElement, meta: Meta, sites: Sites, store: 
     store.setParam(Number(paramSelect.value));
   });
   countrySelect.addEventListener("change", () => {
-    store.set({ country: countrySelect.value || null, selectedSite: null, bounds: null });
+    store.set({ country: countrySelect.value || null, selectedSite: null, bounds: null, explorerSites: null });
   });
   fromInput.addEventListener("change", () => {
     const value = inputToPeriod(fromInput.value, grain);

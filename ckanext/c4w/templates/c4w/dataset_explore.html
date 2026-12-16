@@ -46,8 +46,10 @@
     <h2 id="observation-map" tabindex="-1">{{ label('Observation map') }}</h2>
     {% if ex.cells %}
     <p>{{ label('Zoom or move the map to filter the datasets and the annual comparison. Select a circle for details.' if ex.lines else 'Zoom or move the map to filter the dataset list. Select a circle for details.') }}</p>
-    <div class="ex-map" data-ex-map data-cells="{{ ex.cells|tojson|forceescape }}" data-land="{{ h.url_for_static('/c4w/maps/world-land-110m.json') }}" data-measurement-label="{{ label('Measurements') }}" data-sources="{{ label('Datasets in this area') }}" data-parameters="{{ label('Parameters') }}"
+    <div class="ex-map-frame">
+      <div class="ex-map" data-ex-map data-cells="{{ ex.cells|tojson|forceescape }}" data-land="{{ h.url_for_static('/c4w/maps/world-land-110m.json') }}" data-measurement-label="{{ label('Measurements') }}" data-sources="{{ label('Datasets in this area') }}" data-parameters="{{ label('Parameters') }}"
          data-close="{{ label('Close details') }}" data-center="{{ label('Center of 2° cell') }}" data-names="{{ ex.map_parameter_names|tojson|forceescape }}" data-error="{{ label('Map unavailable. The dataset list is below.') }}" aria-label="{{ label('Observation map') }}"></div>
+    </div>
     <div class="ex-map-legend"><strong>{{ label('Measurements per 2° cell') }}</strong>
       <span class="ex-map-scale" aria-hidden="true">{{ label('Fewer') }}<i></i><i></i><i></i>{{ label('More') }}</span>
       <span class="c4w-sr-only">{{ label('Larger circles indicate more measurements.') }}</span>

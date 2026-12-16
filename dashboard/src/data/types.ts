@@ -109,6 +109,7 @@ export type MapBounds = {
 export type AppState = {
   param: ParamIndex;
   country: string | null;
+  explorerSites: ReadonlySet<SiteIndex> | null;
   dims: Record<string, number | null>;
   periodFrom: number;
   periodTo: number;

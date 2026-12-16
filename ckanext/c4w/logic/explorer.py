@@ -92,6 +92,7 @@ def catalogue(filters, lang):
     all_years, total, missing_map = set(), 0, 0
     for dsrow in datasets:
         years, local_grid, local_names, count, first = set(), Counter(), [], 0, None
+        local_measures = {}
         for meta in grouped[dsrow.id]:
             key = (dsrow.id, meta['series'])
             if key not in choices:
@@ -119,8 +120,13 @@ def catalogue(filters, lang):
                 years.update(meta['years'])
                 series_grid = meta['grid']
             local_grid.update(series_grid)
-            for cell in series_grid:
+            for cell, samples in series_grid.items():
                 cell_parameters[cell].add(parameter_numbers[meta['parameter']])
+                # Open a series that actually has observations in the chosen cell.
+                # Only consider series passing the country, variable and year filters.
+                candidate = (samples, meta['key'])
+                if cell not in local_measures or candidate > local_measures[cell]:
+                    local_measures[cell] = candidate
             first = first or meta
             local_names.append(meta['label'] + (' · ' + meta['originalUnit'] if meta['originalUnit'] else ''))
         if not first and (sliced or query and query not in fold(' '.join(filter(None, (dsrow.title, dsrow.author, dsrow.publisher))))):
@@ -148,7 +154,7 @@ def catalogue(filters, lang):
         total += count
         missing_map += int(not local_grid)
         for cell, samples in local_grid.items():
-            cell_sources[cell].append([dsrow.slug, samples])
+            cell_sources[cell].append([dsrow.slug, samples, local_measures[cell][1]])
         map_grid.update(local_grid)
         all_years.update(years)
     results.sort(key=lambda r: (fold(r['title']), r['slug']))

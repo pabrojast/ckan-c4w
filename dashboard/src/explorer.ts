@@ -1,4 +1,4 @@
-import { AttributionControl, Map as WorldMap, Marker, NavigationControl, Popup } from "maplibre-gl";
+import { AttributionControl, LngLat, Map as WorldMap, Marker, NavigationControl } from "maplibre-gl";
 import { createI18n } from "./i18n";
 import { el as element } from "./ui/dom";
 import { searchSelect } from "./ui/search-select";
@@ -27,11 +27,40 @@ export function applyExplorerLink(meta: Meta, sites: Sites, store: Store): void 
   const from = lo > 0 ? Math.max(current.periodFrom, lo * factor + (factor === 10000 ? 101 : factor === 100 ? 1 : 0)) : current.periodFrom;
   const to = hi > 0 ? Math.min(current.periodTo, hi * factor + (factor === 10000 ? 1231 : factor === 100 ? 12 : 0)) : current.periodTo;
   if (from <= to) store.set({periodFrom: from, periodTo: to});
+
+  // The fragment carries the exact grid selection without sending a long list
+  // of cell IDs through the server. A new screen size can change the viewport.
+  const raw = new URLSearchParams(location.hash.slice(1)).get("cells");
+  if (raw && /^\d{1,5}(,\d{1,5})*$/.test(raw)) {
+    const cells = new Set(raw.split(",").map(Number));
+    const explorerSites = new Set<number>();
+    sites.lon.forEach((lon, i) => {
+      const cell = gridCell(lon, sites.lat[i]);
+      if (cell !== null && cells.has(cell)) explorerSites.add(i);
+    });
+    if (explorerSites.size) store.set({explorerSites});
+  }
 }
 
-type Cell = [lon: number, lat: number, measurements: number, sources: [string, number][], parameters: number[]];
+type CellSource = [slug: string, samples: number, measure: string];
+type Cell = [lon: number, lat: number, measurements: number, sources: CellSource[], parameters: number[]];
 type MapBounds = [[number, number], [number, number]];
-const overviewOptions = {padding: 35, maxZoom: 5};
+const overviewOptions = {padding: 24, maxZoom: 5};
+const maxZoom = 7;
+
+function dashboardLink(base: string, cells: number[], measure: string): string {
+  const url = new URL(base);
+  if (measure) url.searchParams.set("measure", measure);
+  url.hash = "cells=" + cells.join(",");
+  return url.href;
+}
+
+// With a single world MapLibre normally zooms in to fill the longer axis.
+// Allow margins instead, including zooms below zero on small screens.
+function worldZoom(el: HTMLElement): number {
+  const size = Math.min(el.clientWidth, el.clientHeight) - 2 * overviewOptions.padding;
+  return Math.log2(Math.max(128, size) / 512);
+}
 
 function mountResultOrder(root: HTMLElement) {
   const list = root.querySelector<HTMLElement>("[data-result-list]")!;
@@ -79,10 +108,11 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
   const mapCount = bar.querySelector<HTMLElement>("[data-map-count]")!;
   const empty = root.querySelector<HTMLElement>("[data-map-empty]")!;
   const resetButtons = root.querySelectorAll<HTMLButtonElement>("[data-map-reset]");
-  const rows = Array.from(root.querySelectorAll<HTMLElement>(".ex-results article"), article => ({
-    article, slug: article.id.slice("dataset-".length),
-    local: article.querySelector<HTMLElement>("[data-area-measurements]"),
-  }));
+  const rows = Array.from(root.querySelectorAll<HTMLElement>(".ex-results article"), article => {
+    const dashboard = article.querySelector<HTMLAnchorElement>("[data-dashboard]");
+    return {article, slug: article.id.slice("dataset-".length), dashboard, base: dashboard?.href,
+      local: article.querySelector<HTMLElement>("[data-area-measurements]")};
+  });
   const format = new Intl.NumberFormat(locale);
   let active = false;
   let pending = false;
@@ -92,11 +122,24 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
 
   function render(visible: Set<number> | null): void {
     const samples = new Map<string, number>();
+    const focus = new Map<string, {cells: number[]; measure: string; largest: number}>();
     for (const id of visible || []) {
-      for (const [slug, count] of cells[id][3]) samples.set(slug, (samples.get(slug) || 0) + count);
+      const [lon, lat, , sources] = cells[id];
+      for (const [slug, count, measure] of sources) {
+        samples.set(slug, (samples.get(slug) || 0) + count);
+        const target = focus.get(slug) ?? {cells: [], measure, largest: 0};
+        target.cells.push(gridCell(lon, lat)!);
+        if (count > target.largest) {
+          target.largest = count;
+          target.measure = measure;
+        }
+        focus.set(slug, target);
+      }
     }
-    for (const {article, slug, local} of rows) {
+    for (const {article, slug, local, dashboard, base} of rows) {
       article.hidden = active && !samples.has(slug);
+      const target = focus.get(slug);
+      if (dashboard && base) dashboard.href = target ? dashboardLink(base, target.cells, target.measure) : base;
       if (local) {
         local.hidden = !active;
         if (samples.has(slug)) local.querySelector("strong")!.textContent = format.format(samples.get(slug)!);
@@ -138,7 +181,10 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
     reset();
     focusTarget.focus({preventScroll: true});
   }));
-  map.on("resize", () => { if (!active) fitOverview(); });
+  map.on("resize", () => {
+    map.setMinZoom(worldZoom(map.getContainer()));
+    if (!active) fitOverview();
+  });
   map.on("moveend", event => {
     if (event.originalEvent) active = true;
     if (active) pending = true;
@@ -148,7 +194,6 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
     if (!pending) return;
     pending = false;
     const visible = new Set(map.queryRenderedFeatures({layers: ["observations"]}).map(f => Number(f.properties.cell)));
-    // The initial world view can crop polar cells on a wide screen.
     const area = map.getBounds();
     const coversOverview = area.getWest() <= overviewBounds.getWest() + 0.001
       && area.getEast() >= overviewBounds.getEast() - 0.001
@@ -163,7 +208,7 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
     const parts = view?.split(",") || [];
     const [lng, lat, zoom, bearing = 0, pitch = 0] = parts.map(Number);
     if ((parts.length === 3 || parts.length === 5) && parts.every(p => p.trim() && Number.isFinite(Number(p)))
-      && Math.abs(lng) <= 180 && Math.abs(lat) <= 85.052 && zoom >= map.getMinZoom() && zoom <= map.getMaxZoom()
+      && Math.abs(lng) <= 180 && Math.abs(lat) <= 85.052 && zoom >= -2 && zoom <= map.getMaxZoom()
       && Math.abs(bearing) <= 180 && pitch >= 0 && pitch <= map.getMaxPitch()) {
       active = pending = true;
       map.jumpTo({center: [lng, lat], zoom, bearing, pitch});
@@ -176,12 +221,12 @@ function filterMapResults(root: HTMLElement, map: WorldMap, cells: Cell[], bound
   });
 }
 
-function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale: string): HTMLElement {
+function cellDetails(mapElement: HTMLElement, cell: Cell, names: string[], locale: string) {
   const [lon, lat, count, sources, parameters] = cell;
   const panel = element("div", {class: "ex-cell"});
   const number = new Intl.NumberFormat(locale);
-  panel.append(element("strong", {class: "ex-cell-total"}, `${mapElement.dataset.measurementLabel} · ${number.format(count)}`),
-    element("p", {}, `${mapElement.dataset.center} · ${number.format(lat)}°, ${number.format(lon)}°`));
+  const total = element("strong", {class: "ex-cell-total"}, `${mapElement.dataset.measurementLabel} · ${number.format(count)}`);
+  panel.append(element("p", {}, `${mapElement.dataset.center} · ${number.format(lat)}°, ${number.format(lon)}°`));
   const labels = parameters.map(i => names[i]).sort((a, b) => a.localeCompare(b, locale));
   if (labels.length <= 2) {
     panel.append(element("p", {}, `${mapElement.dataset.parameters} · ${labels.join(", ")}`));
@@ -193,7 +238,7 @@ function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale:
   }
   const list = element("ul");
   panel.append(element("strong", {}, `${mapElement.dataset.sources} (${sources.length})`), list);
-  for (const [slug, samples] of sources) {
+  for (const [slug, samples, measure] of sources) {
     const article = document.getElementById("dataset-" + slug);
     if (!article) continue;
     const item = element("li");
@@ -201,10 +246,13 @@ function cellPopup(mapElement: HTMLElement, cell: Cell, names: string[], locale:
     const link = element("a", {href: "#" + article.id}, title);
     item.append(link, element("span", {}, `${mapElement.dataset.measurementLabel} · ${number.format(samples)}`));
     const dashboard = article.querySelector<HTMLAnchorElement>("[data-dashboard]");
-    if (dashboard) item.append(element("a", {href: dashboard.href}, dashboard.textContent!.trim()));
+    if (dashboard) {
+      const href = dashboardLink(dashboard.href, [gridCell(lon, lat)!], measure);
+      item.append(element("a", {href}, dashboard.textContent!.trim()));
+    }
     list.append(item);
   }
-  return panel;
+  return {total, panel};
 }
 function observationMap(root: HTMLElement, el: HTMLElement, locale: string,
   orderResults: (counts: Map<string, number> | null) => void, onArea?: (area: MapArea | null) => void): void {
@@ -215,9 +263,15 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string,
   })).sort((a, b) => b.properties.n - a.properties.n);
   const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
   const west = Math.min(...xs), east = Math.max(...xs), south = Math.min(...ys), north = Math.max(...ys);
-  const bounds: MapBounds = [[west - 2, Math.max(-84, south - 2)], [east + 2, Math.min(84, north + 2)]];
+  const bounds: MapBounds = [[Math.max(-180, west - 2), Math.max(-85, south - 2)],
+    [Math.min(180, east + 2), Math.min(85, north + 2)]];
   const map = new WorldMap({
-    container: el, center: [12, 18], zoom: 0.65, minZoom: 0, maxZoom: 7,
+    container: el, minZoom: worldZoom(el), maxZoom,
+    transformConstrain(center, zoom) {
+      const lng = Math.max(-180, Math.min(180, center.lng));
+      const lat = Math.max(-85.051, Math.min(85.051, center.lat));
+      return {center: new LngLat(lng, lat), zoom: Math.min(maxZoom, Math.max(worldZoom(el), zoom))};
+    },
     renderWorldCopies: false, cooperativeGestures: true, attributionControl: false,
     bounds, fitBoundsOptions: overviewOptions,
     style: {version: 8, sources: {
@@ -229,7 +283,9 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string,
       {id: "observations", type: "circle", source: "cells", paint: {
         "circle-color": "#067569", "circle-opacity": 0.76, "circle-stroke-color": ["case", ["boolean", ["feature-state", "selected"], false], "#163d54", "#fcffff"],
         "circle-stroke-width": ["case", ["boolean", ["feature-state", "selected"], false], 3, 1],
-        "circle-radius": ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "n"]]], 0, 3, 5, 5, 10, 9, 16, 16],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"],
+          0, ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "n"]]], 0, 2, 5, 3, 10, 5, 16, 8],
+          3, ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "n"]]], 0, 3, 5, 5, 10, 9, 16, 16]],
       }},
     ]},
   });
@@ -261,7 +317,6 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string,
   sheet.hidden = true;
   el.after(sheet);
   let selected: number | null = null;
-  let popup: Popup | null = null;
   function clearSelection(): void {
     if (selected !== null) map.removeFeatureState({source: "cells", id: selected}, "selected");
     selected = null;
@@ -273,44 +328,41 @@ function observationMap(root: HTMLElement, el: HTMLElement, locale: string,
     map.getCanvas().focus({preventScroll: true});
   }
   sheet.addEventListener("keydown", event => { if (event.key === "Escape") dismissSheet(); });
+  function positionSheet(): void {
+    if (selected === null) return;
+    const [lon, lat] = cells[selected];
+    sheet.classList.toggle("ex-cell-sheet--right", map.project([lon, lat]).x < el.clientWidth / 2);
+  }
   function showCell(index: number): void {
-    popup?.remove();
     clearSelection();
     selected = index;
     const cell = cells[index];
     map.setFeatureState({source: "cells", id: index}, {selected: true});
-    const panel = cellPopup(el, cell, names, locale);
-    if (el.clientWidth <= 720) {
-      const close = element("button", {type: "button"}, el.dataset.close);
-      close.onclick = dismissSheet;
-      sheet.replaceChildren(panel, close);
-      sheet.hidden = false;
-      sheet.focus({preventScroll: true});
-      sheet.scrollIntoView({block: "nearest"});
-    } else {
-      popup = new Popup({maxWidth: "22rem", className: "ex-cell-popup"})
-        .setLngLat([cell[0], cell[1]]).setDOMContent(panel).addTo(map);
-      popup.once("close", () => { popup = null; clearSelection(); });
-    }
+    const {total, panel} = cellDetails(el, cell, names, locale);
+    const close = element("button", {type: "button", "aria-label": el.dataset.close!, title: el.dataset.close!}, "×");
+    close.onclick = dismissSheet;
+    sheet.replaceChildren(close, total, panel);
+    sheet.hidden = false;
+    positionSheet();
+    sheet.focus({preventScroll: true});
+    sheet.scrollIntoView({block: "nearest"});
   }
-  map.on("click", "observations", event => {
-    const feature = event.features?.[0];
+  map.on("click", event => {
+    const feature = map.queryRenderedFeatures(event.point, {layers: ["observations"]})[0];
     if (feature) showCell(feature.properties.cell);
+    else clearSelection();
   });
+  map.on("moveend", positionSheet);
   map.on("mouseenter", "observations", () => {map.getCanvas().style.cursor = "pointer";});
   map.on("mouseleave", "observations", () => {map.getCanvas().style.cursor = "";});
   filterMapResults(root, map, cells, bounds, locale, (visible, samples) => {
     orderResults(visible ? samples : null);
     onArea?.(visible ? {cells: Array.from(visible, i => gridCell(cells[i][0], cells[i][1])!), slugs: new Set(samples.keys())} : null);
     if (selected !== null && (!visible || !visible.has(selected))) {
-      popup?.remove();
       clearSelection();
     }
   });
-  new ResizeObserver(() => {
-    map.resize();
-    if (selected !== null && (el.clientWidth <= 720) === sheet.hidden) showCell(selected);
-  }).observe(el);
+  new ResizeObserver(() => map.resize()).observe(el);
 }
 
 export function mountExplorer(root: HTMLElement): void {

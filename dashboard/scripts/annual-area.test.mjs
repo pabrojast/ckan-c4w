@@ -6,6 +6,7 @@ const server = await createServer({root: new URL("../", import.meta.url).pathnam
   server: {middlewareMode: true, watch: null}, appType: "custom"});
 after(() => server.close());
 const {annualPoints, gridCell, indexArea} = await server.ssrLoadModule("/src/data/annual-area.ts");
+const {filterRecords} = await server.ssrLoadModule("/src/data/filter.ts");
 
 const source = {countries: ["Canada", "CAN"], years: [2020], grain: "month"};
 const sites = {lon: [-79, -75, -79, null], lat: [45, 45, 45, 45], country: ["CAN", "Canada", "US", "CAN"]};
@@ -29,4 +30,11 @@ test("grid IDs match the map at the edges and exclude unlocated records", () => 
   assert.equal(gridCell(-79.999, -32.001), gridCell(-79, -33));
   assert.equal(gridCell(null, 45), null);
   assert.equal(gridCell(0, -91), null);
+});
+
+test("a dashboard opened from the map intersects the area, country and period until the area is cleared", () => {
+  const state = {country: "CAN", periodFrom: 202001, periodTo: 202012, selectedSite: null,
+    dims: {}, bounds: null, explorerSites: new Set([0, 2])};
+  assert.deepEqual(filterRecords(rows, sites, state, true), [0]);
+  assert.deepEqual(filterRecords(rows, sites, {...state, explorerSites: null}, false), [0, 5]);
 });

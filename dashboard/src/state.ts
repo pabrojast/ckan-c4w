@@ -32,6 +32,7 @@ export function createStore(meta: Meta): Store {
   let state: AppState = {
     param,
     country: null,
+    explorerSites: null,
     dims,
     periodFrom: p.minPeriod,
     periodTo: p.maxPeriod,

@@ -27,6 +27,8 @@ export const es: Record<MessageKey, string> = {
   "filter.all": "Todos",
   "filter.site": "Sitio",
   "filter.allSites": "Todos los sitios",
+  "filter.explorerArea": "Zona seleccionada en el explorador",
+  "filter.clearArea": "Quitar filtro de zona",
   "filter.findSite": "Buscar por nombre o ID",
   "filter.siteRange": "{first}–{last} de {total}",
   "filter.noSites": "Ningún sitio coincide",
