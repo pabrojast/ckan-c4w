@@ -48,8 +48,12 @@ def _enrich(out):
     out['ckan_organization'] = None
     if out.get('ckan_org_id'):
         try:
-            out['ckan_organization'] = tk.get_action('organization_show')(
+            org = tk.get_action('organization_show')(
                 {'ignore_auth': True}, {'id': out['ckan_org_id']})
+            if org.get('state') == 'active':
+                out['ckan_organization'] = org
+                if not out.get('logo_url'):
+                    out['logo_url'] = org.get('image_display_url') or None
         except Exception:
             # The link is not a foreign key precisely so a deleted CKAN
             # organization cannot break this row. Degrade, do not raise.
@@ -80,7 +84,33 @@ def _enrich(out):
 
 c4w_organisation_show = _common.make_show(
     'organisation', db.C4wOrganisation, 'c4w_organisation_show', enrich=_enrich)
-c4w_organisation_list = _common.make_list(spec, 'c4w_organisation_list')
+
+
+@tk.side_effect_free
+def c4w_organisation_list(context, data_dict):
+    """Fill missing logos from linked CKAN organisations on this page."""
+    from ckan.lib.dictization.model_dictize import group_list_dictize
+    from ckan.model import Group
+    from ckan.model.meta import Session
+
+    tk.check_access('c4w_organisation_list', context, data_dict)
+    listing = q.build_listing(spec(), data_dict or {}, include_private=False)
+    missing = [row for row in listing['results']
+               if row.get('ckan_org_id') and not row.get('logo_url')]
+    if missing:
+        ids = {row['ckan_org_id'] for row in missing}
+        groups = Session.query(Group).filter(
+            Group.id.in_(ids), Group.is_organization.is_(True),
+            Group.state == 'active')
+        # Let CKAN resolve uploaded filenames exactly as in organization_show,
+        # without fetching memberships or asking Solr for dataset counts.
+        orgs = group_list_dictize(groups, {}, with_package_counts=False)
+        logos = {org['id']: org.get('image_display_url') for org in orgs}
+        for row in missing:
+            row['logo_url'] = logos.get(row['ckan_org_id']) or None
+    return listing
+
+
 c4w_organisation_facets = _common.make_facets(spec, 'c4w_organisation_facets')
 
 
